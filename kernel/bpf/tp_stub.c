@@ -42,6 +42,30 @@ const struct bpf_verifier_ops tracepoint_verifier_ops = {
 	.is_valid_access = tp_stub_is_valid_access,
 };
 
+const struct bpf_prog_ops raw_tracepoint_prog_ops = {
+};
+
+const struct bpf_verifier_ops raw_tracepoint_verifier_ops = {
+	.get_func_proto = tp_stub_func_proto,
+	.is_valid_access = tp_stub_is_valid_access,
+};
+
+const struct bpf_prog_ops raw_tracepoint_writable_prog_ops = {
+};
+
+const struct bpf_verifier_ops raw_tracepoint_writable_verifier_ops = {
+	.get_func_proto = tp_stub_func_proto,
+	.is_valid_access = tp_stub_is_valid_access,
+};
+
+const struct bpf_prog_ops tracing_prog_ops = {
+};
+
+const struct bpf_verifier_ops tracing_verifier_ops = {
+	.get_func_proto = tp_stub_func_proto,
+	.is_valid_access = tp_stub_is_valid_access,
+};
+
 const struct bpf_func_proto * __weak bpf_tracing_func_proto(
 		enum bpf_func_id func_id, const struct bpf_prog *prog)
 {

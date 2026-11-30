@@ -751,7 +751,7 @@ emit_cond_jmp:
 			reg = tmp;
 		}
 
-		if (op == BPF_CMPXCHG) {
+		if (insn->imm == BPF_CMPXCHG) {
 			emit(A64_LDXR(isdw, tmp2, reg), ctx);
 			emit(A64_CMP(isdw, tmp2, r0), ctx);
 			jmp_offset = 3; /* mismatch skips the store/retry loop */
@@ -763,7 +763,7 @@ emit_cond_jmp:
 			emit(A64_CBNZ(0, tmp3, jmp_offset), ctx);
 			emit(A64_CLREX(), ctx);
 			emit(A64_MOV(isdw, r0, tmp2), ctx);
-		} else if (op == BPF_XCHG) {
+		} else if (insn->imm == BPF_XCHG) {
 			emit(A64_LDXR(isdw, tmp2, reg), ctx);
 			emit(A64_STXR(isdw, src, reg, tmp3), ctx);
 			jmp_offset = -2;

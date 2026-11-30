@@ -83,7 +83,7 @@ static int __init xen_fake_bpf_uname_setup(char *str)
 	if (str && !strcmp(str, "1")) {
 		xen_fake_bpf_uname_enabled = true;
 	} else if (!str || strcmp(str, "0")) {
-		pr_warn("Xen: invalid xen.fake_bpf_uname value; keeping fake uname disabled\\n");
+		pr_warn("Xen: invalid xen.fake_bpf_uname value; keeping fake uname disabled\n");
 	}
 
 	return 1;
@@ -95,10 +95,10 @@ static bool xen_is_android_bpf_loader(void)
 	if (current_uid().val != 0)
 		return false;
 
-	return !strcmp(current->comm, "bpfloader") ||
-	       !strcmp(current->comm, "netbpfload") ||
-	       !strcmp(current->comm, "uprobestats") ||
-	       !strcmp(current->comm, "netd");
+	return !strncmp(current->comm, "bpfloader", 9) ||
+	       !strncmp(current->comm, "netbpfload", 10) ||
+	       !strncmp(current->comm, "uprobestats", 11) ||
+	       !strncmp(current->comm, "netd", 4);
 }
 #endif
 
@@ -1224,7 +1224,9 @@ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 {
 	struct new_utsname tmp;
 #ifdef CONFIG_ANDROID_16_BPF
+	uid_t cur_uid = current_uid().val;
 	bool fake_bpf_release;
+	bool fake_bpf_fallback;
 #endif
 
 	down_read(&uts_sem);
@@ -1232,7 +1234,8 @@ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 	up_read(&uts_sem);
 #ifdef CONFIG_ANDROID_16_BPF
 	fake_bpf_release = xen_fake_bpf_uname_enabled &&
-		xen_is_android_bpf_loader();
+		cur_uid == 0 && xen_is_android_bpf_loader();
+	fake_bpf_fallback = xen_fake_bpf_uname_enabled && cur_uid >= 1000;
 #endif
 	if (copy_to_user(name, &tmp, sizeof(tmp)))
 		return -EFAULT;
@@ -1240,10 +1243,17 @@ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 	if (override_release(name->release, sizeof(name->release)))
 		return -EFAULT;
 #ifdef CONFIG_ANDROID_16_BPF
-	/* Apply after UNAME26 handling so the compatibility release wins. */
-	if (fake_bpf_release &&
-	    copy_to_user(name->release, "5.15.706", sizeof("5.15.706")))
-		return -EFAULT;
+	/*
+	 * Apply after UNAME26 handling so the compatibility release wins.
+	 * Keep RE404's non-root fallback behind the same explicit runtime gate.
+	 */
+	if (fake_bpf_release) {
+		if (copy_to_user(name->release, "5.15.706", sizeof("5.15.706")))
+			return -EFAULT;
+	} else if (fake_bpf_fallback) {
+		if (copy_to_user(name->release, "5.10.404R", sizeof("5.10.404R")))
+			return -EFAULT;
+	}
 #endif
 	if (override_architecture(name))
 		return -EFAULT;

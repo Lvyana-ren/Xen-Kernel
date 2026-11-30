@@ -1734,11 +1734,6 @@ out:
 			goto default_label;
 		}
 		CONT;
-	STX_XADD_DW: /* lock xadd *(u64 *)(dst_reg + off16) += src_reg */
-		atomic64_add((u64) SRC, (atomic64_t *)(unsigned long)
-			     (DST + insn->off));
-		CONT;
-
 	default_label:
 		/* If we ever reach this, we have a bug somewhere. Die hard here
 		 * instead of just returning 0; we could be somewhere in a subprog,
