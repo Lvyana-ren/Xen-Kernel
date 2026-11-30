@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: xen-oos-beta-${{ github.ref }}
+  group: xen${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
