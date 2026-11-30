@@ -70,10 +70,10 @@
 
 #ifdef CONFIG_ANDROID_16_BPF
 /*
- * Fake uname is opt-in and process/UID based: selected root BPF loaders
- * receive 5.15.706, while UID >= 1000 receives the RE404-compatible
- * fallback 5.10.404R. This does not change the running kernel version
- * or add Linux 5.15 APIs.
+ * Fake uname is opt-in. Root BPF loaders and all non-root callers receive
+ * the same compatibility release 5.15.706 when the runtime switch is on.
+ * This changes only the reported release; it does not change the running
+ * kernel version or add Linux 5.15 APIs.
  */
 static bool xen_fake_bpf_uname_enabled;
 
@@ -1226,9 +1226,7 @@ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 {
 	struct new_utsname tmp;
 #ifdef CONFIG_ANDROID_16_BPF
-	uid_t cur_uid = current_uid().val;
 	bool fake_bpf_release;
-	bool fake_bpf_fallback;
 #endif
 
 	down_read(&uts_sem);
@@ -1236,9 +1234,7 @@ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 	up_read(&uts_sem);
 #ifdef CONFIG_ANDROID_16_BPF
 	fake_bpf_release = xen_fake_bpf_uname_enabled &&
-		cur_uid == 0 && xen_is_android_bpf_loader();
-	fake_bpf_fallback = xen_fake_bpf_uname_enabled &&
-		(cur_uid >= 1000 || !strcmp(current->comm, "main"));
+		(current_uid().val == 0 ? xen_is_android_bpf_loader() : true);
 #endif
 	if (copy_to_user(name, &tmp, sizeof(tmp)))
 		return -EFAULT;
@@ -1246,17 +1242,10 @@ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 	if (override_release(name->release, sizeof(name->release)))
 		return -EFAULT;
 #ifdef CONFIG_ANDROID_16_BPF
-	/*
-	 * Apply after UNAME26 handling so the compatibility release wins.
-	 * Keep RE404's non-root fallback behind the same explicit runtime gate.
-	 */
-	if (fake_bpf_release) {
-		if (copy_to_user(name->release, "5.15.706", sizeof("5.15.706")))
-			return -EFAULT;
-	} else if (fake_bpf_fallback) {
-		if (copy_to_user(name->release, "5.10.404R", sizeof("5.10.404R")))
-			return -EFAULT;
-	}
+	/* Identical reported release for root loaders and non-root processes. */
+	if (fake_bpf_release &&
+	    copy_to_user(name->release, "5.15.706", sizeof("5.15.706")))
+		return -EFAULT;
 #endif
 	if (override_architecture(name))
 		return -EFAULT;

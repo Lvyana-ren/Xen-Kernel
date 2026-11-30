@@ -258,7 +258,7 @@ jobs:
             LLVM=1 \
             LLVM_IAS=1 \
             CC="ccache clang" \
-            Image 2>&1 | tee build.log
+            Image dtbs 2>&1 | tee build.log
           BUILD_STATUS=${PIPESTATUS[0]}
           set -e
           ccache -s || true
@@ -267,6 +267,11 @@ jobs:
             grep -n -m 30 -E 'error:|undefined (symbol|reference)|ld.lld: error|Error [0-9]+$' build.log || true
             exit "$BUILD_STATUS"
           fi
+
+          DTB="out/arch/arm64/boot/dts/qcom/sm8150-xiaomi.dtb"
+          DTBO="out/arch/arm64/boot/dts/qcom/vayu-sm8150-overlay.dtbo"
+          test -s "$DTB" || { echo "::error::Vayu base DTB missing: $DTB"; exit 1; }
+          test -s "$DTBO" || { echo "::error::Vayu overlay DTBO missing: $DTBO"; exit 1; }
 
           IMAGE="out/arch/arm64/boot/Image"
           if [ ! -s "$IMAGE" ]; then
@@ -312,6 +317,16 @@ jobs:
           if [[ -s out/arch/arm64/boot/dtb.img ]]; then
             cp out/arch/arm64/boot/dtb.img artifacts/
           fi
+          if [[ -s out/arch/arm64/boot/dts/qcom/sm8150-xiaomi.dtb ]]; then
+            cp out/arch/arm64/boot/dts/qcom/sm8150-xiaomi.dtb artifacts/vayu-sm8150-base.dtb
+          fi
+          if [[ -s out/arch/arm64/boot/dts/qcom/vayu-sm8150-overlay.dtbo ]]; then
+            cp out/arch/arm64/boot/dts/qcom/vayu-sm8150-overlay.dtbo artifacts/vayu-sm8150-overlay.dtbo
+          fi
+          {
+            echo "# Android/vendor ABI config"
+            grep -E '^(CONFIG_(ANDROID_BINDER_IPC|ANDROID_BINDERFS|ANDROID_BINDER_DEVICES|CGROUPS|CPUSETS|CGROUP_CPUACCT|BLK_CGROUP|PROC_FS|SYSFS|SECURITY_SELINUX|DEFAULT_SECURITY_SELINUX|MACH_XIAOMI|MACH_XIAOMI_SM8150|MACH_XIAOMI_VAYU|BUILD_ARM64_DT_OVERLAY))=' out/.config || true
+          } > artifacts/android-vendor-abi-config.txt
           if [[ -f out/include/config/kernel.release ]]; then
             cp out/include/config/kernel.release artifacts/kernel-release.txt
           fi
@@ -321,11 +336,11 @@ jobs:
           git diff -- drivers/soc/qcom/hyp_core_ctl.c drivers/block/zram/zram_drv.c > artifacts/workflow-source-patches.diff 2>/dev/null || true
           find artifacts -type f -exec ls -lh '{}' \;
 
-      - name: Upload Xen-Kernel Default artifacts
+      - name: Upload Xen-Kernel branch 17 artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Xen-Kernel-Default
+          name: Xen-Kernel-A17
           path: artifacts/
           if-no-files-found: warn
           retention-days: 7

@@ -9,8 +9,44 @@
 #include <linux/filter.h>
 #include <linux/module.h>
 
+/*
+ * RE404 Android 17 BPF tracepoint export set.
+ *
+ * This vayu 4.14 tree uses upstream event names rather than the prefixed
+ * names used by the RE404 tree:
+ *   mm_vmscan_*  -> vmscan_mm_vmscan_*
+ *   mark_victim  -> oom_mark_victim
+ *   cpu_frequency -> power_cpu_frequency
+ *   sched_cpu_util -> scheduler_sched_cpu_util
+ */
+#include <trace/events/sched.h>
+#include <trace/events/vmscan.h>
+#include <trace/events/oom.h>
+#include <trace/events/power.h>
+
 #define CREATE_TRACE_POINTS
 #include <trace/events/gpu_mem.h>
+
+/* Scheduler */
+EXPORT_TRACEPOINT_SYMBOL(sched_process_exit);
+EXPORT_TRACEPOINT_SYMBOL(sched_process_fork);
+EXPORT_TRACEPOINT_SYMBOL(sched_switch);
+EXPORT_TRACEPOINT_SYMBOL(sched_cpu_util);
+
+/* VM reclaim / kswapd */
+EXPORT_TRACEPOINT_SYMBOL(mm_vmscan_direct_reclaim_begin);
+EXPORT_TRACEPOINT_SYMBOL(mm_vmscan_direct_reclaim_end);
+EXPORT_TRACEPOINT_SYMBOL(mm_vmscan_kswapd_sleep);
+EXPORT_TRACEPOINT_SYMBOL(mm_vmscan_kswapd_wake);
+
+/* OOM */
+EXPORT_TRACEPOINT_SYMBOL(mark_victim);
+
+/* CPU frequency */
+EXPORT_TRACEPOINT_SYMBOL(cpu_frequency);
+EXPORT_TRACEPOINT_SYMBOL(cpu_frequency_limits);
+
+/* GPU memory */
 EXPORT_TRACEPOINT_SYMBOL(gpu_mem_total);
 
 #ifndef CONFIG_BPF_EVENTS
