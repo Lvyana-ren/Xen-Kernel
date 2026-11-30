@@ -44,6 +44,15 @@ config THREAD_INFO_IN_TASK
 
 menu "General setup"
 
+config ANDROID_16_BPF
+	bool "Android 16 BPF userspace compatibility"
+	default n
+	help
+	  Enable Android 16 BPF-specific userspace compatibility support.
+	  This option scopes process/UID-based fake uname behavior to Android
+	  BPF loader and application processes. It does not enable FTRACE or
+	  additional BPF program types by itself.
+
 config BROKEN
 	bool
 
