@@ -62,8 +62,46 @@
 #include <linux/rcupdate.h>
 #include <linux/uidgid.h>
 #include <linux/cred.h>
+#include <linux/init.h>
+#include <linux/string.h>
 
 #include <linux/nospec.h>
+
+
+#ifdef CONFIG_ANDROID_16_BPF
+/*
+ * Fake uname is opt-in and limited to root-owned Android BPF loader tasks.
+ * This does not change the running kernel version or add Linux 5.15 APIs.
+ */
+static bool xen_fake_bpf_uname_enabled;
+
+static int __init xen_fake_bpf_uname_setup(char *str)
+{
+	/* Invalid or missing values always leave the feature disabled. */
+	xen_fake_bpf_uname_enabled = false;
+
+	if (str && !strcmp(str, "1")) {
+		xen_fake_bpf_uname_enabled = true;
+	} else if (!str || strcmp(str, "0")) {
+		pr_warn("Xen: invalid xen.fake_bpf_uname value; keeping fake uname disabled\\n");
+	}
+
+	return 1;
+}
+__setup("xen.fake_bpf_uname=", xen_fake_bpf_uname_setup);
+
+static bool xen_is_android_bpf_loader(void)
+{
+	if (current_uid().val != 0)
+		return false;
+
+	return !strcmp(current->comm, "bpfloader") ||
+	       !strcmp(current->comm, "netbpfload") ||
+	       !strcmp(current->comm, "uprobestats") ||
+	       !strcmp(current->comm, "netd");
+}
+#endif
+
 
 #include <linux/kmsg_dump.h>
 /* Move somewhere else to avoid recompiling? */
@@ -1185,15 +1223,28 @@ static int override_release(char __user *release, size_t len)
 SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 {
 	struct new_utsname tmp;
+#ifdef CONFIG_ANDROID_16_BPF
+	bool fake_bpf_release;
+#endif
 
 	down_read(&uts_sem);
 	memcpy(&tmp, utsname(), sizeof(tmp));
 	up_read(&uts_sem);
+#ifdef CONFIG_ANDROID_16_BPF
+	fake_bpf_release = xen_fake_bpf_uname_enabled &&
+		xen_is_android_bpf_loader();
+#endif
 	if (copy_to_user(name, &tmp, sizeof(tmp)))
 		return -EFAULT;
 
 	if (override_release(name->release, sizeof(name->release)))
 		return -EFAULT;
+#ifdef CONFIG_ANDROID_16_BPF
+	/* Apply after UNAME26 handling so the compatibility release wins. */
+	if (fake_bpf_release &&
+	    copy_to_user(name->release, "5.15.706", sizeof("5.15.706")))
+		return -EFAULT;
+#endif
 	if (override_architecture(name))
 		return -EFAULT;
 	return 0;

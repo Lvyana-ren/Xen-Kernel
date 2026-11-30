@@ -1217,6 +1217,18 @@ config HAVE_PCSPKR_PLATFORM
 config BPF
 	bool
 
+config ANDROID_16_BPF
+	bool "Android 16/17 BPF loader compatibility"
+	depends on ARM64 && BPF_SYSCALL
+	default n
+	help
+	  Build the Xen compatibility gate for Android 16/17 BPF loader
+	  processes. The fake uname release is disabled by default and is
+	  enabled at runtime only with xen.fake_bpf_uname=1 on the kernel
+	  command line. This changes only the release string returned by
+	  uname for selected root BPF loader tasks; it does not provide
+	  Linux 5.15 APIs or change the running kernel version.
+
 menuconfig EXPERT
 	bool "Configure standard kernel features (expert users)"
 	# Unhide debug options, to make the on-by-default options visible
