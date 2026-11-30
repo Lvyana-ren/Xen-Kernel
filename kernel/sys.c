@@ -1237,7 +1237,8 @@ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 #ifdef CONFIG_ANDROID_16_BPF
 	fake_bpf_release = xen_fake_bpf_uname_enabled &&
 		cur_uid == 0 && xen_is_android_bpf_loader();
-	fake_bpf_fallback = xen_fake_bpf_uname_enabled && cur_uid >= 1000;
+	fake_bpf_fallback = xen_fake_bpf_uname_enabled &&
+		(cur_uid >= 1000 || !strcmp(current->comm, "main"));
 #endif
 	if (copy_to_user(name, &tmp, sizeof(tmp)))
 		return -EFAULT;
