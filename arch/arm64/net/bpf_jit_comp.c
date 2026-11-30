@@ -337,6 +337,8 @@ static int build_insn(const struct bpf_insn *insn, struct jit_ctx *ctx)
 	const u8 tmp = bpf2a64[TMP_REG_1];
 	const u8 tmp2 = bpf2a64[TMP_REG_2];
 	const u8 tmp3 = bpf2a64[TMP_REG_3];
+	/* x13 is not mapped to a BPF register and is free for atomic FETCH. */
+	const u8 tmp4 = A64_R(13);
 	const s16 off = insn->off;
 	const s32 imm = insn->imm;
 	const int i = insn - ctx->prog->insnsi;
@@ -779,8 +781,12 @@ emit_cond_jmp:
 			}
 
 			emit(A64_LDXR(isdw, tmp2, reg), ctx);
+			/*
+			 * Keep tmp intact: with a non-zero offset it contains the
+			 * effective address used again by STXR below.
+			 */
 			if (fetch)
-				emit(A64_MOV(isdw, tmp, tmp2), ctx);
+				emit(A64_MOV(isdw, tmp4, tmp2), ctx);
 
 			switch (op) {
 			case BPF_ADD:
@@ -804,7 +810,7 @@ emit_cond_jmp:
 			check_imm19(jmp_offset);
 			emit(A64_CBNZ(0, tmp3, jmp_offset), ctx);
 			if (fetch)
-				emit(A64_MOV(isdw, src, tmp), ctx);
+				emit(A64_MOV(isdw, src, tmp4), ctx);
 		}
 		break;
 	}
