@@ -44,6 +44,7 @@
 #include "kgsl_drawobj.h"
 #include "kgsl_device.h"
 #include "kgsl_trace.h"
+#include <trace/events/gpu_mem.h>
 #include "kgsl_sync.h"
 #include "kgsl_compat.h"
 #include "kgsl_pool.h"
@@ -109,6 +110,12 @@ static inline struct kgsl_pagetable *_get_memdesc_pagetable(
 static void kgsl_mem_entry_detach_process(struct kgsl_mem_entry *entry);
 
 static const struct file_operations kgsl_fops;
+
+static inline void kgsl_trace_global_gpu_mem_total(void)
+{
+	trace_gpu_mem_total(0, 0,
+			    (u64) atomic_long_read(&kgsl_driver.stats.mapped));
+}
 
 /*
  * The memfree list contains the last N blocks of memory that have been freed.
@@ -421,9 +428,11 @@ kgsl_mem_entry_destroy(struct kref *kref)
 	/* Detach from process list */
 	kgsl_mem_entry_detach_process(entry);
 
-	if (memtype != KGSL_MEM_ENTRY_KERNEL)
+	if (memtype != KGSL_MEM_ENTRY_KERNEL) {
 		atomic_long_sub(entry->memdesc.size,
 			&kgsl_driver.stats.mapped);
+		kgsl_trace_global_gpu_mem_total();
+	}
 
 	kgsl_sharedmem_free(&entry->memdesc);
 
@@ -2715,6 +2724,7 @@ long kgsl_ioctl_gpuobj_import(struct kgsl_device_private *dev_priv,
 
 	KGSL_STATS_ADD(entry->memdesc.size, &kgsl_driver.stats.mapped,
 		&kgsl_driver.stats.mapped_max);
+	kgsl_trace_global_gpu_mem_total();
 
 	kgsl_process_add_stats(private,
 		kgsl_memdesc_usermem_type(&entry->memdesc),
@@ -3026,6 +3036,7 @@ long kgsl_ioctl_map_user_mem(struct kgsl_device_private *dev_priv,
 
 	KGSL_STATS_ADD(param->len, &kgsl_driver.stats.mapped,
 		&kgsl_driver.stats.mapped_max);
+	kgsl_trace_global_gpu_mem_total();
 
 	kgsl_process_add_stats(private,
 			kgsl_memdesc_usermem_type(&entry->memdesc), param->len);
@@ -3921,6 +3932,7 @@ static int _sparse_unbind(struct kgsl_mem_entry *entry,
 	ret = _sparse_rm_from_bind_tree(entry, bind_obj, offset, size);
 	if (ret == 0) {
 		atomic_long_sub(size, &kgsl_driver.stats.mapped);
+		kgsl_trace_global_gpu_mem_total();
 		trace_sparse_unbind(entry->id, offset, size);
 	}
 
@@ -4090,6 +4102,7 @@ static long sparse_bind_range(struct kgsl_process_private *private,
 	if (ret == 0) {
 		KGSL_STATS_ADD(obj->size, &kgsl_driver.stats.mapped,
 				&kgsl_driver.stats.mapped_max);
+		kgsl_trace_global_gpu_mem_total();
 
 		trace_sparse_bind(virt_entry->id, obj->virtoffset,
 				phys_entry->id, obj->physoffset,

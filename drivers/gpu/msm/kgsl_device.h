@@ -21,6 +21,7 @@
 #include <linux/sched.h>
 #include <linux/sched/task.h>
 #include <linux/sched/mm.h>
+#include <trace/events/gpu_mem.h>
 
 #include "kgsl.h"
 #include "kgsl_mmu.h"
@@ -569,6 +570,25 @@ struct kgsl_snapshot_object {
 
 struct kgsl_device *kgsl_get_device(int dev_idx);
 
+/* vayu has one Adreno KGSL device; gpu_id 0 is its tracepoint identifier. */
+static inline u64 kgsl_process_gpu_mem_total(struct kgsl_process_private *priv)
+{
+	unsigned int i;
+	u64 total = 0;
+
+	for (i = 0; i < KGSL_MEM_ENTRY_MAX; i++)
+		total += atomic64_read(&priv->stats[i].cur);
+
+	return total;
+}
+
+static inline void kgsl_trace_process_gpu_mem_total(
+		struct kgsl_process_private *priv)
+{
+	trace_gpu_mem_total(0, (u32) pid_nr(priv->pid),
+			    kgsl_process_gpu_mem_total(priv));
+}
+
 static inline void kgsl_process_add_stats(struct kgsl_process_private *priv,
 	unsigned int type, uint64_t size)
 {
@@ -577,6 +597,7 @@ static inline void kgsl_process_add_stats(struct kgsl_process_private *priv,
 	if (ret > atomic64_read(&priv->stats[type].max))
 		atomic64_set(&priv->stats[type].max, ret);
 	add_mm_counter(current->mm, MM_UNRECLAIMABLE, (size >> PAGE_SHIFT));
+	kgsl_trace_process_gpu_mem_total(priv);
 }
 
 static inline void kgsl_process_sub_stats(struct kgsl_process_private *priv,
@@ -587,6 +608,7 @@ static inline void kgsl_process_sub_stats(struct kgsl_process_private *priv,
 	struct mm_struct *mm;
 
 	atomic64_sub(size, &priv->stats[type].cur);
+	kgsl_trace_process_gpu_mem_total(priv);
 	pid_struct = find_get_pid(pid_nr(priv->pid));
 	if (pid_struct) {
 		task = get_pid_task(pid_struct, PIDTYPE_PID);
