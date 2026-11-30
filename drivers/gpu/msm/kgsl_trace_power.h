@@ -16,6 +16,8 @@
 
 #undef TRACE_SYSTEM
 #define TRACE_SYSTEM power
+#undef TRACE_INCLUDE_PATH
+#define TRACE_INCLUDE_PATH ../../drivers/gpu/msm/
 #undef TRACE_INCLUDE_FILE
 #define TRACE_INCLUDE_FILE kgsl_trace_power
 
