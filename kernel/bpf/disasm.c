@@ -164,19 +164,19 @@ void print_bpf_insn(const struct bpf_insn_cbs *cbs,
 		else if (BPF_MODE(insn->code) == BPF_ATOMIC) {
 			if (insn->imm == BPF_CMPXCHG) {
 				verbose(cbs->private_data,
-					"(%02x) r0 = atomic_cmpxchg((%s *)(r%d %+d), r0, r%d)\\n",
+					"(%02x) r0 = atomic_cmpxchg((%s *)(r%d %+d), r0, r%d)\n",
 					insn->code,
 					bpf_ldst_string[BPF_SIZE(insn->code) >> 3],
 					insn->dst_reg, insn->off, insn->src_reg);
 			} else if (insn->imm == BPF_XCHG) {
 				verbose(cbs->private_data,
-					"(%02x) r%d = atomic_xchg((%s *)(r%d %+d), r%d)\\n",
+					"(%02x) r%d = atomic_xchg((%s *)(r%d %+d), r%d)\n",
 					insn->code, insn->src_reg,
 					bpf_ldst_string[BPF_SIZE(insn->code) >> 3],
 					insn->dst_reg, insn->off, insn->src_reg);
 			} else if (insn->imm & BPF_FETCH) {
 				verbose(cbs->private_data,
-					"(%02x) r%d = atomic_fetch_%s((%s *)(r%d %+d), r%d)\\n",
+					"(%02x) r%d = atomic_fetch_%s((%s *)(r%d %+d), r%d)\n",
 					insn->code, insn->src_reg,
 					bpf_atomic_alu_string[BPF_OP(insn->imm) >> 4],
 					bpf_ldst_string[BPF_SIZE(insn->code) >> 3],
@@ -184,14 +184,14 @@ void print_bpf_insn(const struct bpf_insn_cbs *cbs,
 			} else if (insn->imm == BPF_ADD || insn->imm == BPF_AND ||
 				   insn->imm == BPF_OR || insn->imm == BPF_XOR) {
 				verbose(cbs->private_data,
-					"(%02x) lock *(%s *)(r%d %+d) %s r%d\\n",
+					"(%02x) lock *(%s *)(r%d %+d) %s r%d\n",
 					insn->code,
 					bpf_ldst_string[BPF_SIZE(insn->code) >> 3],
 					insn->dst_reg, insn->off,
 					bpf_atomic_alu_string[BPF_OP(insn->imm) >> 4],
 					insn->src_reg);
 			} else {
-				verbose(cbs->private_data, "BUG_atomic_%02x\\n", insn->imm);
+				verbose(cbs->private_data, "BUG_atomic_%02x\n", insn->imm);
 			}
 		}
 		else

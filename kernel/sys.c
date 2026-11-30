@@ -70,8 +70,10 @@
 
 #ifdef CONFIG_ANDROID_16_BPF
 /*
- * Fake uname is opt-in and limited to root-owned Android BPF loader tasks.
- * This does not change the running kernel version or add Linux 5.15 APIs.
+ * Fake uname is opt-in and process/UID based: selected root BPF loaders
+ * receive 5.15.706, while UID >= 1000 receives the RE404-compatible
+ * fallback 5.10.404R. This does not change the running kernel version
+ * or add Linux 5.15 APIs.
  */
 static bool xen_fake_bpf_uname_enabled;
 

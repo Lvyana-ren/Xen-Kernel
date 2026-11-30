@@ -184,7 +184,11 @@ jobs:
           grep -E '^(CONFIG_(LTO|LTO_CLANG|THINLTO|LTO_NONE|CC_OPTIMIZE_FOR_PERFORMANCE|CC_OPTIMIZE_FOR_SIZE|CPU_FREQ|CPU_FREQ_GOV_SCHEDUTIL|CPU_FREQ_DEFAULT_GOV|ANDROID_16_BPF))=' out/.config || true
           echo "Fake uname runtime switch: xen.fake_bpf_uname=1 (default: disabled)"
 
-          if ! grep -q '^CONFIG_ANDROID_16_BPF=y
+          if ! grep -q '^CONFIG_ANDROID_16_BPF=y$' out/.config; then
+            echo "::error::ANDROID_16_BPF did not survive olddefconfig."
+            exit 1
+          fi
+
           if ! grep -q '^CONFIG_LTO=y$' out/.config ||
              ! grep -q '^CONFIG_LTO_CLANG=y$' out/.config ||
              ! grep -q '^CONFIG_THINLTO=y$' out/.config ||

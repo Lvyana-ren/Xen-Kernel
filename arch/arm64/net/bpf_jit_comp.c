@@ -796,7 +796,7 @@ emit_cond_jmp:
 				emit(A64_EOR(isdw, tmp2, tmp2, src), ctx);
 				break;
 			default:
-				pr_err_once("unknown BPF_ATOMIC opcode %02x\\n", insn->imm);
+				pr_err_once("unknown BPF_ATOMIC opcode %02x\n", insn->imm);
 				return -EINVAL;
 			}
 			emit(A64_STXR(isdw, tmp2, reg, tmp3), ctx);

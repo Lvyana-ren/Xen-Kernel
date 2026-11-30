@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
  * Minimal Android BPF tracepoint compatibility for kernels built without
- * CONFIG_BPF_EVENTS. This only supplies TRACEPOINT programs; it does not
- * emulate kprobe, perf-event, raw-tracepoint or tracing program support.
+ * CONFIG_BPF_EVENTS. This supplies TRACEPOINT, RAW_TRACEPOINT,
+ * RAW_TRACEPOINT_WRITABLE and TRACING verifier/program-op stubs only;
+ * it does not implement KPROBE or PERF_EVENT infrastructure.
  */
 #include <linux/bpf.h>
 #include <linux/filter.h>
