@@ -174,7 +174,7 @@ void print_bpf_insn(const struct bpf_insn_cbs *cbs,
 			  insn->imm == (BPF_XOR | BPF_FETCH)))
 			verbose(cbs->private_data, "(%02x) r%d = atomic_fetch_%s((%s *)(r%d %+d), r%d)\n",
 				insn->code, insn->src_reg,
-				bpf_alu_string[BPF_OP(insn->imm) >> 4],
+				bpf_atomic_alu_string[BPF_OP(insn->imm) >> 4],
 				bpf_ldst_string[BPF_SIZE(insn->code) >> 3],
 				insn->dst_reg, insn->off, insn->src_reg);
 		else if (BPF_MODE(insn->code) == BPF_ATOMIC &&
