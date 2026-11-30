@@ -214,7 +214,43 @@ jobs:
           grep -E '^(CONFIG_(LTO|LTO_CLANG|THINLTO|LTO_NONE|CC_OPTIMIZE_FOR_PERFORMANCE|CC_OPTIMIZE_FOR_SIZE|CPU_FREQ|CPU_FREQ_GOV_SCHEDUTIL|CPU_FREQ_DEFAULT_GOV|ANDROID_16_BPF))=' out/.config || true
           echo "Fake uname runtime switch: xen.fake_bpf_uname=1 (default: disabled)"
 
-          if ! grep -q '^CONFIG_ANDROID_16_BPF=y          if ! grep -q '^CONFIG_LTO=y$' out/.config ||
+          if ! grep -q '^CONFIG_ANDROID_16_BPF=y$' out/.config; then
+            echo "::error::ANDROID_16_BPF did not survive olddefconfig."
+            exit 1
+          fi
+
+          if [[ "${PROFILE}" == "oxygenos-oplus" ]]; then
+            required_oplus_config=(
+              CONFIG_OPLUS_FEATURES=y
+              CONFIG_ANDROID_VENDOR_HOOKS=y
+              CONFIG_ANDROID_BINDER_IPC=y
+              CONFIG_ANDROID_BINDERFS=y
+              CONFIG_CGROUPS=y
+              CONFIG_CPUSETS=y
+              CONFIG_CGROUP_CPUACCT=y
+              CONFIG_BLK_CGROUP=y
+              CONFIG_PROC_FS=y
+              CONFIG_SYSFS=y
+              CONFIG_SECURITY_SELINUX=y
+              CONFIG_DEFAULT_SECURITY_SELINUX=y
+              CONFIG_MACH_XIAOMI=y
+              CONFIG_MACH_XIAOMI_SM8150=y
+              CONFIG_MACH_XIAOMI_VAYU=y
+              CONFIG_BUILD_ARM64_DT_OVERLAY=y
+            )
+            for item in "${required_oplus_config[@]}"; do
+              if ! grep -Fqx "${item}" out/.config; then
+                echo "::error::Required OPLUS/OxygenOS config missing: ${item}"
+                exit 1
+              fi
+            done
+            if ! grep -Fqx 'CONFIG_ANDROID_BINDER_DEVICES="binder,hwbinder,vndbinder"' out/.config; then
+              echo "::error::Android Binder device ABI mismatch."
+              exit 1
+            fi
+          fi
+
+          if ! grep -q '^CONFIG_LTO=y$' out/.config ||
              ! grep -q '^CONFIG_LTO_CLANG=y$' out/.config ||
              ! grep -q '^CONFIG_THINLTO=y$' out/.config ||
              grep -q '^CONFIG_LTO_NONE=y$' out/.config; then
