@@ -195,8 +195,8 @@ jobs:
             --enable THINLTO \
             --disable LTO_NONE \
             --enable CC_OPTIMIZE_FOR_PERFORMANCE \
-            --disable CC_OPTIMIZE_FOR_SIZE 
-            
+            --disable CC_OPTIMIZE_FOR_SIZE
+
           "${KMAKE[@]}" olddefconfig
 
           echo "===== OxygenOS Android/vendor ABI configuration audit ====="
