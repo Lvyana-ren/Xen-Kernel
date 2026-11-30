@@ -226,7 +226,12 @@ jobs:
           done
           echo "All baseline Android/vendor ABI requirements are present."
 
-          if ! grep -q '^CONFIG_ANDROID_16_BPF=y
+          if ! grep -q '^CONFIG_ANDROID_16_BPF=y$' out/.config; then
+            echo "::error::Android 16 BPF compatibility config did not survive olddefconfig."
+            exit 1
+          fi
+          echo "Android 16 BPF fake-uname compatibility is enabled."
+
           echo "===== Effective LTO / optimization / governor configuration ====="
           grep -E '^(CONFIG_(LTO|LTO_CLANG|THINLTO|LTO_NONE|CC_OPTIMIZE_FOR_PERFORMANCE|CC_OPTIMIZE_FOR_SIZE|CPU_FREQ|CPU_FREQ_GOV_SCHEDUTIL|CPU_FREQ_DEFAULT_GOV))=|^# CONFIG_(LTO|LTO_CLANG|THINLTO|LTO_NONE|CC_OPTIMIZE_FOR_PERFORMANCE|CC_OPTIMIZE_FOR_SIZE|CPU_FREQ_GOV_SCHEDUTIL) is not set' out/.config || true
 
