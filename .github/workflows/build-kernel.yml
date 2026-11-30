@@ -1,4 +1,4 @@
-name: Xen-Kernel - OxygenOS Beta
+name: Xen-Kernel
 
 on:
   workflow_dispatch:
