@@ -10,6 +10,8 @@
 #include <linux/bpf.h>
 #include <linux/filter.h>
 
+#ifndef CONFIG_BPF_EVENTS
+
 const struct bpf_func_proto * __weak bpf_tracing_func_proto(
 	enum bpf_func_id func_id, const struct bpf_prog *prog)
 {
@@ -71,3 +73,5 @@ const struct bpf_verifier_ops tracing_verifier_ops = {
 
 const struct bpf_prog_ops tracing_prog_ops = {
 };
+
+#endif /* !CONFIG_BPF_EVENTS */
