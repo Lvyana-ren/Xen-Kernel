@@ -20,6 +20,7 @@
 #define CREATE_TRACE_POINTS
 #include "kgsl_trace.h"
 #include "kgsl_trace_power.h"
+#include <trace/events/gpu_mem.h>
 
 EXPORT_TRACEPOINT_SYMBOL(kgsl_regwrite);
 EXPORT_TRACEPOINT_SYMBOL(kgsl_issueibcmds);
@@ -27,3 +28,4 @@ EXPORT_TRACEPOINT_SYMBOL(kgsl_user_pwrlevel_constraint);
 EXPORT_TRACEPOINT_SYMBOL(kgsl_constraint);
 
 EXPORT_TRACEPOINT_SYMBOL(gpu_frequency);
+EXPORT_TRACEPOINT_SYMBOL(gpu_mem_total);
