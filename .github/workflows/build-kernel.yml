@@ -188,7 +188,7 @@ jobs:
           scripts/config --file out/.config --enable ANDROID_16_BPF
 
           scripts/config --file out/.config \
-            --set-str LOCALVERSION "-Xen+4•oplus" \
+            --set-str LOCALVERSION "-Xen+5~Beta" \
             --disable LOCALVERSION_AUTO \
             --enable LTO \
             --enable LTO_CLANG \
