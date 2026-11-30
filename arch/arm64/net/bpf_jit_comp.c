@@ -735,10 +735,14 @@ emit_cond_jmp:
 		}
 		break;
 
-	/* STX XADD: lock *(u32 *)(dst + off) += src */
-	case BPF_STX | BPF_XADD | BPF_W:
-	/* STX XADD: lock *(u64 *)(dst + off) += src */
-	case BPF_STX | BPF_XADD | BPF_DW:
+		/* STX ATOMIC: atomic read-modify-write on *(size *)(dst + off). */
+	case BPF_STX | BPF_ATOMIC | BPF_W:
+	case BPF_STX | BPF_ATOMIC | BPF_DW:
+	{
+		const u8 r0 = bpf2a64[BPF_REG_0];
+		const bool fetch = insn->imm & BPF_FETCH;
+		const u8 op = insn->imm & ~BPF_FETCH;
+
 		if (!off) {
 			reg = dst;
 		} else {
@@ -746,17 +750,64 @@ emit_cond_jmp:
 			emit(A64_ADD(1, tmp, tmp, dst), ctx);
 			reg = tmp;
 		}
-		if (cpus_have_cap(ARM64_HAS_LSE_ATOMICS)) {
-			emit(A64_STADD(isdw, reg, src), ctx);
-		} else {
+
+		if (op == BPF_CMPXCHG) {
 			emit(A64_LDXR(isdw, tmp2, reg), ctx);
-			emit(A64_ADD(isdw, tmp2, tmp2, src), ctx);
-			emit(A64_STXR(isdw, tmp2, reg, tmp3), ctx);
-			jmp_offset = -3;
+			emit(A64_CMP(isdw, tmp2, r0), ctx);
+			jmp_offset = 3; /* mismatch skips the store/retry loop */
+			check_imm19(jmp_offset);
+			emit(A64_B_(A64_COND_NE, jmp_offset), ctx);
+			emit(A64_STXR(isdw, src, reg, tmp3), ctx);
+			jmp_offset = -4;
 			check_imm19(jmp_offset);
 			emit(A64_CBNZ(0, tmp3, jmp_offset), ctx);
+			emit(A64_CLREX(), ctx);
+			emit(A64_MOV(isdw, r0, tmp2), ctx);
+		} else if (op == BPF_XCHG) {
+			emit(A64_LDXR(isdw, tmp2, reg), ctx);
+			emit(A64_STXR(isdw, src, reg, tmp3), ctx);
+			jmp_offset = -2;
+			check_imm19(jmp_offset);
+			emit(A64_CBNZ(0, tmp3, jmp_offset), ctx);
+			emit(A64_MOV(isdw, src, tmp2), ctx);
+		} else {
+			/* Preserve the LSE fast path for legacy XADD (ADD without FETCH). */
+			if (op == BPF_ADD && !fetch &&
+			    cpus_have_cap(ARM64_HAS_LSE_ATOMICS)) {
+				emit(A64_STADD(isdw, reg, src), ctx);
+				break;
+			}
+
+			emit(A64_LDXR(isdw, tmp2, reg), ctx);
+			if (fetch)
+				emit(A64_MOV(isdw, tmp, tmp2), ctx);
+
+			switch (op) {
+			case BPF_ADD:
+				emit(A64_ADD(isdw, tmp2, tmp2, src), ctx);
+				break;
+			case BPF_AND:
+				emit(A64_AND(isdw, tmp2, tmp2, src), ctx);
+				break;
+			case BPF_OR:
+				emit(A64_ORR(isdw, tmp2, tmp2, src), ctx);
+				break;
+			case BPF_XOR:
+				emit(A64_EOR(isdw, tmp2, tmp2, src), ctx);
+				break;
+			default:
+				pr_err_once("unknown BPF_ATOMIC opcode %02x\\n", insn->imm);
+				return -EINVAL;
+			}
+			emit(A64_STXR(isdw, tmp2, reg, tmp3), ctx);
+			jmp_offset = fetch ? -4 : -3;
+			check_imm19(jmp_offset);
+			emit(A64_CBNZ(0, tmp3, jmp_offset), ctx);
+			if (fetch)
+				emit(A64_MOV(isdw, src, tmp), ctx);
 		}
 		break;
+	}
 
 	/* R0 = ntohx(*(size *)(((struct sk_buff *)R6)->data + imm)) */
 	case BPF_LD | BPF_ABS | BPF_W:
