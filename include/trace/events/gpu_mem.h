@@ -7,6 +7,10 @@
 
 #undef TRACE_SYSTEM
 #define TRACE_SYSTEM gpu_mem
+#undef TRACE_INCLUDE_PATH
+#define TRACE_INCLUDE_PATH trace/events
+#undef TRACE_INCLUDE_FILE
+#define TRACE_INCLUDE_FILE gpu_mem
 
 #if !defined(_TRACE_GPU_MEM_H) || defined(TRACE_HEADER_MULTI_READ)
 #define _TRACE_GPU_MEM_H
