@@ -117,6 +117,7 @@ static inline void xdp_scrub_frame(struct xdp_frame *frame)
 
 /* Avoids inlining WARN macro in fast-path */
 void xdp_warn(const char *msg, const char *func, const int line);
+struct xdp_frame *xdpf_clone(struct xdp_frame *xdpf);
 #define XDP_WARN(msg) xdp_warn(msg, __func__, __LINE__)
 
 static inline
