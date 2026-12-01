@@ -32,6 +32,7 @@
 struct audit_context;
 struct backing_dev_info;
 struct bio_list;
+struct bpf_local_storage;
 struct blk_plug;
 struct cfs_rq;
 struct fs_struct;
@@ -1377,6 +1378,11 @@ struct task_struct {
 	 * New fields for task_struct should be added above here, so that
 	 * they are included in the randomized portion of task_struct.
 	 */
+	/* Used by BPF task local storage */
+#ifdef CONFIG_BPF_SYSCALL
+	struct bpf_local_storage __rcu	*bpf_storage;
+#endif
+
 	randomized_struct_fields_end
 
 	/* CPU-specific state of this task: */
