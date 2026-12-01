@@ -2105,7 +2105,7 @@ static inline int __bpf_rx_skb(struct net_device *dev, struct sk_buff *skb)
 static inline int __bpf_rx_skb_no_mac(struct net_device *dev,
 				      struct sk_buff *skb)
 {
-	int ret = ____dev_forward_skb(dev, skb, false);
+	int ret = ____dev_forward_skb(dev, skb);
 
 	if (likely(!ret)) {
 		skb->dev = dev;
@@ -4042,6 +4042,8 @@ int xdp_do_redirect(struct net_device *dev, struct xdp_buff *xdp,
 	struct bpf_map *map;
 	int err;
 
+	map = READ_ONCE(ri->map);
+
 	ri->map_id = 0; /* Valid map id idr range: [1,INT_MAX[ */
 	ri->map_type = BPF_MAP_TYPE_UNSPEC;
 
@@ -4082,10 +4084,10 @@ int xdp_do_redirect(struct net_device *dev, struct xdp_buff *xdp,
 	if (unlikely(err))
 		goto err;
 
-	_trace_xdp_redirect_map(dev, xdp_prog, fwd, map_type, map_id, ri->tgt_index);
+	_trace_xdp_redirect_map(dev, xdp_prog, fwd, map, ri->tgt_index);
 	return 0;
 err:
-	_trace_xdp_redirect_map_err(dev, xdp_prog, fwd, map_type, map_id, ri->tgt_index, err);
+	_trace_xdp_redirect_map_err(dev, xdp_prog, fwd, map, ri->tgt_index, err);
 	return err;
 }
 EXPORT_SYMBOL_GPL(xdp_do_redirect);
@@ -4100,6 +4102,8 @@ static int xdp_do_generic_redirect_map(struct net_device *dev,
 	struct bpf_redirect_info *ri = this_cpu_ptr(&bpf_redirect_info);
 	struct bpf_map *map;
 	int err;
+
+	map = READ_ONCE(ri->map);
 
 	switch (map_type) {
 	case BPF_MAP_TYPE_DEVMAP:
@@ -4128,10 +4132,10 @@ static int xdp_do_generic_redirect_map(struct net_device *dev,
 		goto err;
 	}
 
-	_trace_xdp_redirect_map(dev, xdp_prog, fwd, map_type, map_id, ri->tgt_index);
+	_trace_xdp_redirect_map(dev, xdp_prog, fwd, map, ri->tgt_index);
 	return 0;
 err:
-	_trace_xdp_redirect_map_err(dev, xdp_prog, fwd, map_type, map_id, ri->tgt_index, err);
+	_trace_xdp_redirect_map_err(dev, xdp_prog, fwd, map, ri->tgt_index, err);
 	return err;
 }
 
