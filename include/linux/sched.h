@@ -33,6 +33,7 @@ struct audit_context;
 struct backing_dev_info;
 struct bio_list;
 struct bpf_local_storage;
+struct bpf_run_ctx;
 struct blk_plug;
 struct cfs_rq;
 struct fs_struct;
@@ -1381,6 +1382,8 @@ struct task_struct {
 	/* Used by BPF task local storage */
 #ifdef CONFIG_BPF_SYSCALL
 	struct bpf_local_storage __rcu	*bpf_storage;
+	/* Used for BPF run context */
+	struct bpf_run_ctx		*bpf_ctx;
 #endif
 
 	randomized_struct_fields_end
