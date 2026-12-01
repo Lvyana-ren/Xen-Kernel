@@ -99,8 +99,9 @@
 /* [Rn] = Rt; (atomic) Rs = [state] */
 #define A64_STXR(sf, Rt, Rn, Rs) \
 	A64_LSX(sf, Rt, Rn, Rs, STORE_EX)
-
-/* [Rn] = Rt (store-release); STLXR is STXR with ordering bit 15 set. */
+/* [Rn] = Rt (store-release); (atomic) Rs = [state]
+ * STLXR is STXR with the o0 ordering bit (bit 15) set.
+ */
 #define A64_STLXR(sf, Rt, Rn, Rs) \
 	(A64_STXR(sf, Rt, Rn, Rs) | BIT(15))
 
