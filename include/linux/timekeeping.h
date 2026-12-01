@@ -79,6 +79,11 @@ static inline ktime_t ktime_get_boottime(void)
 	return ktime_get_with_offset(TK_OFFS_BOOT);
 }
 
+static inline u64 ktime_get_coarse_ns(void)
+{
+	return ktime_to_ns(ktime_get_coarse());
+}
+
 static inline ktime_t ktime_get_coarse_boottime(void)
 {
 	return ktime_get_coarse_with_offset(TK_OFFS_BOOT);
