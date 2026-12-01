@@ -528,6 +528,15 @@ static inline void lockdep_on(void)
  */
 struct lock_class_key { };
 
+/* Dynamic lockdep keys are unavailable in Linux 4.14 without CONFIG_LOCKDEP. */
+static inline void lockdep_register_key(struct lock_class_key *key)
+{
+}
+
+static inline void lockdep_unregister_key(struct lock_class_key *key)
+{
+}
+
 #define lockdep_depth(tsk)	(0)
 
 #define lockdep_is_held_type(l, r)		(1)
