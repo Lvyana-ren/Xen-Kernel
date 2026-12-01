@@ -503,6 +503,13 @@ static inline void rcu_preempt_sleep_check(void) { }
  */
 #define rcu_access_pointer(p) __rcu_access_pointer((p), __rcu)
 
+/* Convert an __rcu pointer for use with xchg() and cmpxchg(). */
+#define unrcu_pointer(p)						\
+({								\
+	typeof(*p) *_________p1 = (typeof(*p) *__force)(p);	\
+	((typeof(*p) __force __kernel *)(_________p1));		\
+})
+
 /**
  * rcu_dereference_check() - rcu_dereference with debug checking
  * @p: The pointer to read, prior to dereferencing
