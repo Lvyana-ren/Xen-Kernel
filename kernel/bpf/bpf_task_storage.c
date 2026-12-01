@@ -18,6 +18,9 @@
 #include <linux/btf_ids.h>
 #include <linux/fdtable.h>
 
+/* Defined in btf.c and resolved by resolve_btfids when BTF is enabled. */
+extern u32 btf_task_struct_ids[];
+
 /*
  * 4.14 has no pidfds (pidfd_open is 5.3), so userspace cannot name a task
  * for the map syscalls; BPF programs still use the task storage helpers.
