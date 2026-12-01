@@ -28,6 +28,7 @@
 #include <asm/cacheflush.h>
 #include <asm/debug-monitors.h>
 #include <asm/set_memory.h>
+#include <trace/hooks/memory.h>
 
 #include "bpf_jit.h"
 
@@ -746,9 +747,11 @@ emit_cond_jmp:
 		}
 
 		if (imm == BPF_ADD && cpus_have_cap(ARM64_HAS_LSE_ATOMICS)) {
+			/* lock *(u32/u64 *)(dst_reg + off) += src_reg */
 			emit(A64_STADD(isdw, reg, src), ctx);
 		} else if (imm == BPF_ADD || imm == BPF_AND ||
 			   imm == BPF_OR || imm == BPF_XOR) {
+			/* lock *(u32/u64 *)(dst_reg + off) <op>= src_reg */
 			emit(A64_LDXR(isdw, tmp2, reg), ctx);
 			if (imm == BPF_ADD)
 				emit(A64_ADD(isdw, tmp2, tmp2, src), ctx);
@@ -766,6 +769,7 @@ emit_cond_jmp:
 			   imm == (BPF_AND | BPF_FETCH) ||
 			   imm == (BPF_OR | BPF_FETCH) ||
 			   imm == (BPF_XOR | BPF_FETCH)) {
+			/* src_reg = atomic_fetch_<op>(dst_reg + off, src_reg) */
 			const u8 ax = bpf2a64[BPF_REG_AX];
 
 			emit(A64_MOV(isdw, ax, src), ctx);
@@ -784,6 +788,7 @@ emit_cond_jmp:
 			emit(A64_CBNZ(0, tmp3, jmp_offset), ctx);
 			emit(A64_DMB_ISH, ctx);
 		} else if (imm == BPF_XCHG) {
+			/* src_reg = atomic_xchg(dst_reg + off, src_reg); */
 			emit(A64_MOV(isdw, tmp2, src), ctx);
 			emit(A64_LDXR(isdw, src, reg), ctx);
 			emit(A64_STLXR(isdw, tmp2, reg, tmp3), ctx);
@@ -792,6 +797,7 @@ emit_cond_jmp:
 			emit(A64_CBNZ(0, tmp3, jmp_offset), ctx);
 			emit(A64_DMB_ISH, ctx);
 		} else if (imm == BPF_CMPXCHG) {
+			/* r0 = atomic_cmpxchg(dst_reg + off, r0, src_reg); */
 			const u8 r0 = bpf2a64[BPF_REG_0];
 
 			emit(A64_MOV(isdw, tmp2, r0), ctx);
@@ -1049,6 +1055,8 @@ skip_init_ctx:
 			goto out_off;
 		}
 		bpf_jit_binary_lock_ro(header);
+		trace_android_vh_set_memory_ro((unsigned long)header, header->pages);
+		trace_android_vh_set_memory_x((unsigned long)header, header->pages);
 	} else {
 		jit_data->ctx = ctx;
 		jit_data->image = image_ptr;
@@ -1069,6 +1077,11 @@ out:
 		bpf_jit_prog_release_other(prog, prog == orig_prog ?
 					   tmp : orig_prog);
 	return prog;
+}
+
+u64 bpf_jit_alloc_exec_limit(void)
+{
+	return BPF_JIT_REGION_SIZE;
 }
 
 void *bpf_jit_alloc_exec(unsigned long size)
