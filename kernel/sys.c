@@ -1205,11 +1205,11 @@ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 		     !strncmp(current->comm, "uprobestatsbpfload", 18) ||
 		     !strncmp(current->comm, "uprobestats", 11) ||
 		     !strncmp(current->comm, "netd", 4))) {
-			strlcpy(tmp.release, "5.15.404", sizeof(tmp.release));
+			strlcpy(tmp.release, "5.15.706", sizeof(tmp.release));
 			pr_debug("fake uname: %s/%d release=%s\n",
 				 current->comm, current->pid, tmp.release);
 		} else if (cur_uid >= 1000) {
-			strlcpy(tmp.release, "5.10.404R",
+			strlcpy(tmp.release, "5.10.706",
 				 sizeof(tmp.release));
 		}
 	}
