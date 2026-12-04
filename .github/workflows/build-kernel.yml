@@ -383,7 +383,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Xen-Kernel-OxygenOS-Beta
+          name: Xen-Kernel
           path: artifacts/
           if-no-files-found: warn
           retention-days: 7
