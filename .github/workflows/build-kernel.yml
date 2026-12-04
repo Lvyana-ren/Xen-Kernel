@@ -261,6 +261,9 @@ jobs:
           echo "===== MEMCG source/header contract ====="
           grep -n -E '^config MEMCG_KMEM|^#ifdef CONFIG_MEMCG_KMEM|memcg_nr_cache_ids|memcg_kmem_cache_wq' init/Kconfig include/linux/memcontrol.h mm/memcontrol.c mm/slab_common.c
           grep -n 'rcu_sync_init' include/linux/rcu_sync.h kernel/rcu/sync.c
+          echo "===== MEMCG source/header contract ====="
+          grep -n -E '^config MEMCG_KMEM|^#ifdef CONFIG_MEMCG_KMEM|memcg_nr_cache_ids|memcg_kmem_cache_wq' init/Kconfig include/linux/memcontrol.h mm/memcontrol.c mm/slab_common.c
+          grep -n 'rcu_sync_init' include/linux/rcu_sync.h kernel/rcu/sync.c
           cp out/.config xen-default.config
           echo "===== Kernel release ====="
           "${KMAKE[@]}" kernelrelease
