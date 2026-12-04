@@ -1418,7 +1418,7 @@ TRACE_EVENT(sched_util_est_task,
 		__entry->cpu                    = task_cpu(tsk);
 		__entry->util_avg               = avg->util_avg;
 		__entry->est_enqueued           = avg->util_est;
-		__entry->est_ewma               = avg->util_est.ewma;
+		__entry->est_ewma               = avg->util_est;
 	),
 
 	TP_printk("comm=%s pid=%d cpu=%d util_avg=%u util_est_ewma=%u util_est_enqueued=%u",
