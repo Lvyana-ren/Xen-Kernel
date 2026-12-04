@@ -84,10 +84,16 @@ static inline void synchronize_sched_expedited(void)
 	synchronize_sched();
 }
 
+static inline void kvfree_call_rcu(struct rcu_head *head,
+				   rcu_callback_t func)
+{
+	call_rcu(head, func);
+}
+
 static inline void kfree_call_rcu(struct rcu_head *head,
 				  rcu_callback_t func)
 {
-	call_rcu(head, func);
+	kvfree_call_rcu(head, func);
 }
 
 static inline void rcu_softirq_qs(void)
