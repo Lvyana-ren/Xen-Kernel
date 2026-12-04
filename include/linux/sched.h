@@ -27,6 +27,7 @@
 #include <linux/signal_types.h>
 #include <linux/mm_types_task.h>
 #include <linux/mm_event.h>
+#include <linux/bpf_ctx.h>
 #include <linux/task_io_accounting.h>
 
 /* task_struct member predeclarations (sorted alphabetically): */
@@ -900,6 +901,9 @@ struct task_struct {
 #endif /* #ifdef CONFIG_TASKS_TRACE_RCU */
 
 	struct sched_info		sched_info;
+#ifdef CONFIG_BPF_SYSCALL
+	struct bpf_run_ctx		*bpf_ctx;
+#endif
 
 	struct list_head		tasks;
 #ifdef CONFIG_SMP
