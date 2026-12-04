@@ -1209,7 +1209,7 @@ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 			pr_debug("fake uname: %s/%d release=%s\n",
 				 current->comm, current->pid, tmp.release);
 		} else if (cur_uid >= 1000) {
-			strlcpy(tmp.release, "5.10.706",
+			strlcpy(tmp.release, "5.10-Xen",
 				 sizeof(tmp.release));
 		}
 	}
