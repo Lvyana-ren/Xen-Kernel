@@ -250,6 +250,14 @@ jobs:
           fi
 
           
+          echo "===== Effective MEMCG configuration ====="
+          grep -E '^(CONFIG_(CGROUPS|MEMCG|MEMCG_KMEM|MEMCG_SWAP))=' out/.config || true
+          for item in CONFIG_CGROUPS=y CONFIG_MEMCG=y CONFIG_MEMCG_KMEM=y; do
+            if ! grep -Fqx "$item" out/.config; then
+              echo "::error::Required memcg config missing: $item"
+              exit 1
+            fi
+          done
           cp out/.config xen-default.config
           echo "===== Kernel release ====="
           "${KMAKE[@]}" kernelrelease
