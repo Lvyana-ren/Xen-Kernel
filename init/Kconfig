@@ -767,6 +767,11 @@ config MEMCG
 	bool "Memory controller"
 	select PAGE_COUNTER
 	select EVENTFD
+
+config MEMCG_KMEM
+	bool "Memory controller kernel memory accounting"
+	depends on MEMCG
+	default y
 	help
 	  Provides control over the memory footprint of tasks in a cgroup.
 
