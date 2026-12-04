@@ -676,7 +676,8 @@ static int generate_sched_domains(cpumask_var_t **domains,
 
 	if (!alloc_cpumask_var(&non_isolated_cpus, GFP_KERNEL))
 		goto done;
-	cpumask_andnot(non_isolated_cpus, cpu_possible_mask, cpu_isolated_map);
+	cpumask_and(non_isolated_cpus, cpu_possible_mask,
+		    housekeeping_cpumask(HK_FLAG_DOMAIN));
 
 	/* Special case for the 99% of systems with one, full, sched domain */
 	if (is_sched_load_balance(&top_cpuset)) {
