@@ -769,8 +769,8 @@ config MEMCG
 	select EVENTFD
 
 config MEMCG_KMEM
-	bool "Memory controller kernel memory accounting"
-	depends on MEMCG
+	bool
+	depends on MEMCG && !SLOB
 	default y
 	help
 	  Provides control over the memory footprint of tasks in a cgroup.
@@ -780,15 +780,6 @@ config MEMCG_SWAP
 	depends on MEMCG && SWAP
 	help
 	  Provides control over the swap space consumed by tasks in a cgroup.
-
-config MEMCG_KMEM
-	bool "Memory controller kernel memory accounting"
-	depends on MEMCG
-	default y
-	help
-	  Enables memory cgroup accounting for kernel memory allocations,
-	  including per-memcg slab caches. This is required by the slab
-	  allocator code when CONFIG_MEMCG_KMEM is enabled.
 
 config MEMCG_SWAP_ENABLED
 	bool "Swap controller enabled by default"
