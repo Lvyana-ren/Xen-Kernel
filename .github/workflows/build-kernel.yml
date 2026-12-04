@@ -258,7 +258,10 @@ jobs:
               exit 1
             fi
           done
-          if grep -q '^# CONFIG_SLOB=y
+          if grep -q '^CONFIG_SLOB=y$' out/.config; then
+            echo "::error::SLOB is incompatible with required MEMCG_KMEM support."
+            exit 1
+          fi
           echo "===== MEMCG/RCU source-header audit ====="
           grep -n -E '^config MEMCG_KMEM|^#ifdef CONFIG_MEMCG_KMEM|memcg_nr_cache_ids|memcg_kmem_cache_wq' init/Kconfig include/linux/memcontrol.h mm/memcontrol.c mm/slab_common.c
           grep -n 'rcu_sync_init' include/linux/rcu_sync.h kernel/rcu/sync.c
