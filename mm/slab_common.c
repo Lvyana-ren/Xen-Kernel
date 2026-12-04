@@ -268,6 +268,22 @@ static inline void memcg_unlink_cache(struct kmem_cache *s)
 }
 #endif /* CONFIG_MEMCG_KMEM */
 
+#if !defined(CONFIG_MEMCG_KMEM) || defined(CONFIG_SLOB)
+static inline int init_memcg_params(struct kmem_cache *s,
+		struct mem_cgroup *memcg, struct kmem_cache *root_cache)
+{
+	return 0;
+}
+
+static inline void destroy_memcg_params(struct kmem_cache *s)
+{
+}
+
+static inline void memcg_unlink_cache(struct kmem_cache *s)
+{
+}
+#endif
+
 /*
  * Find a mergeable slab cache
  */
