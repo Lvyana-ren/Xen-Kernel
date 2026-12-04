@@ -58,6 +58,7 @@
 #include <linux/backing-dev.h>
 #include <linux/sort.h>
 #include <linux/oom.h>
+#include <linux/sched/isolation.h>
 
 #include <linux/uaccess.h>
 #include <linux/atomic.h>
