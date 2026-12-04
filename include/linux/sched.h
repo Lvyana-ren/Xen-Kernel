@@ -903,6 +903,7 @@ struct task_struct {
 	struct sched_info		sched_info;
 #ifdef CONFIG_BPF_SYSCALL
 	struct bpf_run_ctx		*bpf_ctx;
+	struct bpf_local_storage __rcu	*bpf_storage;
 #endif
 
 	struct list_head		tasks;
