@@ -28,6 +28,7 @@ jobs:
       TARGET_BRANCH: ${{ inputs.target_branch }}
       SOURCE_REPO: https://github.com/Lvyana-ren/XEN-SUSFS-4.14.git
       SOURCE_BRANCH: main
+      SOURCE_COMMIT: dcd2da7adc9588c920f9b0ab300a5e3b571bbcf3
       SOURCE_PATCH_PATH: patches/0001-susfs-v2.3.0-source-files.patch
       REFERENCE_REPO: https://gitlab.com/simonpunk/susfs4ksu.git
       REFERENCE_BRANCH: master
@@ -71,14 +72,20 @@ jobs:
         run: |
           set -euo pipefail
 
-          git clone \
-            --depth=1 \
-            --single-branch \
-            --branch "${SOURCE_BRANCH}" \
-            "${SOURCE_REPO}" \
-            "$RUNNER_TEMP/XEN-SUSFS-4.14"
-
           SRC="$RUNNER_TEMP/XEN-SUSFS-4.14"
+          git init -q "$SRC"
+          git -C "$SRC" remote add origin "${SOURCE_REPO}"
+          git -C "$SRC" fetch --depth=1 origin "${SOURCE_COMMIT}"
+          git -C "$SRC" checkout --detach FETCH_HEAD
+
+          ACTUAL_SOURCE_COMMIT="$(git -C "$SRC" rev-parse HEAD)"
+          if [[ "$ACTUAL_SOURCE_COMMIT" != "${SOURCE_COMMIT}" ]]; then
+            echo "::error::XEN-SUSFS-4.14 source revision mismatch."
+            echo "Expected: ${SOURCE_COMMIT}"
+            echo "Actual:   ${ACTUAL_SOURCE_COMMIT}"
+            exit 1
+          fi
+
           SOURCE_PATCH="$SRC/${SOURCE_PATCH_PATH}"
 
           if [[ ! -s "$SOURCE_PATCH" ]]; then
