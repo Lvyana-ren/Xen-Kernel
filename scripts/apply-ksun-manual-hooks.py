@@ -47,13 +47,13 @@ def read_source(path):
     if not p.is_file():
         raise RuntimeError(f"Missing source file: {path}")
     original = p.read_bytes()
-    ORIGINALS[path] = original
+    ORIGINALS[p] = original
     return p, original.decode("utf-8")
 
 
 def write_source(path, text):
     # Stage only. No source file is modified until every hook validates.
-    PATCHES[path] = text
+    PATCHES[Path(path)] = text
     print(f"Staged patch for {path}")
 
 
