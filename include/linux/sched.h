@@ -54,6 +54,8 @@ struct sighand_struct;
 struct signal_struct;
 struct task_delay_info;
 struct task_group;
+struct task_struct;
+typedef int (*task_call_f)(struct task_struct *p, void *arg);
 
 /*
  * Task state bitmask. NOTE! These bits are also
@@ -242,6 +244,7 @@ enum migrate_types {
 };
 
 extern void scheduler_tick(void);
+extern int task_call_func(struct task_struct *p, task_call_f func, void *arg);
 
 #define	MAX_SCHEDULE_TIMEOUT		LONG_MAX
 
