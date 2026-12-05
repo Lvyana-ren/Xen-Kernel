@@ -252,7 +252,7 @@ jobs:
           scripts/config --file out/.config --enable ANDROID_16_BPF
 
           scripts/config --file out/.config \
-            --set-str LOCALVERSION "-Xen+5~Beta" \
+            --set-str LOCALVERSION "-Xen_KSUN+5" \
             --disable LOCALVERSION_AUTO \
             --enable MODULES \
             --enable KSU \
