@@ -32,6 +32,16 @@ config KSU_SUSFS_SUS_PATH
     depends on KSU_SUSFS
     default y
 
+config KSU_SUSFS_SUS_PATH_UID_FILTER
+    bool "Enable SUS_PATH UID filter"
+    depends on KSU_SUSFS_SUS_PATH
+    default y
+
+config KSU_SUSFS_PRIORITY_UID_FILTER
+    bool "Enable priority UID filter"
+    depends on KSU_SUSFS
+    default y
+
 config KSU_SUSFS_SUS_MOUNT
     bool "Enable SUS_MOUNT"
     depends on KSU_SUSFS
@@ -39,11 +49,6 @@ config KSU_SUSFS_SUS_MOUNT
 
 config KSU_SUSFS_SUS_KSTAT
     bool "Enable SUS_KSTAT"
-    depends on KSU_SUSFS
-    default y
-
-config KSU_SUSFS_TRY_UMOUNT
-    bool "Enable SUSFS try_umount"
     depends on KSU_SUSFS
     default y
 
@@ -107,9 +112,6 @@ static inline bool is_zygote_normal_app_uid(uid_t uid)
 }
 
 extern struct work_struct susfs_extra_works;
-#ifdef CONFIG_KSU_SUSFS_TRY_UMOUNT
-extern void susfs_try_umount(uid_t uid);
-#endif
 
 struct susfs_handle_setuid_tw {
 	struct callback_head cb;
@@ -216,11 +218,9 @@ SETUID_FUNCTION = r'''int ksu_handle_setresuid(uid_t old_uid, uid_t new_uid)
 
 #ifdef CONFIG_KSU_SUSFS
 do_susfs_umount:
-#ifdef CONFIG_KSU_SUSFS_TRY_UMOUNT
-    susfs_try_umount(new_uid);
-#else
+    /* SUSFS v2.4.0 has no susfs_try_umount()/ADD_TRY_UMOUNT API.
+     * Keep mount isolation in KernelSU's own setuid path. */
     ksu_handle_umount(old_uid, new_uid);
-#endif
     ksu_handle_extra_susfs_work();
     susfs_set_current_proc_umounted();
     return 0;
@@ -244,6 +244,18 @@ REBOOT_BRIDGE = r'''#ifdef CONFIG_KSU_SUSFS
 			return 0;
 		}
 #endif
+#ifdef CONFIG_KSU_SUSFS_SUS_PATH_UID_FILTER
+		if (cmd == CMD_SUSFS_SET_SUS_PATH_UID_FILTER) {
+			susfs_set_sus_path_uid_filter(arg);
+			return 0;
+		}
+#endif
+#ifdef CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
+		if (cmd == CMD_SUSFS_SET_PRIORITY_UID_FILTER) {
+			susfs_set_priority_uid_filter(arg);
+			return 0;
+		}
+#endif
 #ifdef CONFIG_KSU_SUSFS_SUS_MOUNT
 		if (cmd == CMD_SUSFS_HIDE_SUS_MNTS_FOR_NON_SU_PROCS) {
 			susfs_set_hide_sus_mnts_for_non_su_procs(arg);
@@ -258,12 +270,6 @@ REBOOT_BRIDGE = r'''#ifdef CONFIG_KSU_SUSFS
 		}
 		if (cmd == CMD_SUSFS_UPDATE_SUS_KSTAT) {
 			susfs_update_sus_kstat(arg);
-			return 0;
-		}
-#endif
-#ifdef CONFIG_KSU_SUSFS_TRY_UMOUNT
-		if (cmd == CMD_SUSFS_ADD_TRY_UMOUNT) {
-			susfs_add_try_umount(arg);
 			return 0;
 		}
 #endif
