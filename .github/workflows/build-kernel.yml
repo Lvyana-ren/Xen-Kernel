@@ -188,6 +188,11 @@ jobs:
 
           python3 scripts/apply-ksun-manual-hooks.py
           grep -q 'ksu_handle_execveat' fs/exec.c
+          EXECVEAT_HOOKS="$(grep -Fc 'ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);' fs/exec.c)"
+          test "$EXECVEAT_HOOKS" -eq 2 || {
+            echo "::error::Expected native and compat execveat hooks, found $EXECVEAT_HOOKS"
+            exit 1
+          }
           grep -q 'ksu_handle_faccessat' fs/open.c
           grep -Eq 'ksu_handle_sys_read|ksu_vfs_read_hook' fs/read_write.c
           grep -q 'ksu_handle_stat' fs/stat.c
