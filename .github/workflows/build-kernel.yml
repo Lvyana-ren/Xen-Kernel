@@ -292,7 +292,11 @@ jobs:
               exit 1
             fi
           done
-          if grep -q '^CONFIG_KSU_SUSFS_SUS_MEMFD=y
+          if grep -q '^CONFIG_KSU_SUSFS_SUS_MEMFD=y$' out/.config; then
+            echo "::error::KSU_SUSFS_SUS_MEMFD must remain disabled for this integration."
+            exit 1
+          fi
+          for symbol in CONFIG_KSU_KPROBES_HOOK CONFIG_KSU_SYSCALL_TABLE_HOOK; do
             if grep -q "^${symbol}=y$" out/.config; then
               echo "::error::Unexpected alternate KernelSU hook backend enabled: ${symbol}"
               exit 1
