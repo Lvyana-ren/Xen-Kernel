@@ -2,6 +2,9 @@ name: Xen-Kernel
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 5.10
 
 permissions:
   contents: read
