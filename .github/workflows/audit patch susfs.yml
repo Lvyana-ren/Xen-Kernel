@@ -75,7 +75,7 @@ jobs:
           SRC="$RUNNER_TEMP/XEN-SUSFS-4.14"
           git init -q "$SRC"
           git -C "$SRC" remote add origin "${SOURCE_REPO}"
-          git -C "$SRC" fetch --depth=1 origin "${SOURCE_COMMIT}"
+          git -C "$SRC" fetch --depth=1 origin "refs/heads/${SOURCE_BRANCH}"
           git -C "$SRC" checkout --detach FETCH_HEAD
 
           ACTUAL_SOURCE_COMMIT="$(git -C "$SRC" rev-parse HEAD)"
