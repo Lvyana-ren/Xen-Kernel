@@ -160,6 +160,26 @@ struct rq *task_rq_lock(struct task_struct *p, struct rq_flags *rf)
 }
 
 /*
+ * Invoke @func on @p while holding the task's PI lock and runqueue lock.
+ * This pins both the task's CPU and scheduler state for the callback.
+ */
+int task_call_func(struct task_struct *p, task_call_f func, void *arg)
+{
+	struct rq_flags rf;
+	struct rq *rq;
+	int ret;
+
+	raw_spin_lock_irqsave(&p->pi_lock, rf.flags);
+	rq = __task_rq_lock(p, &rf);
+	ret = func(p, arg);
+	__task_rq_unlock(rq, &rf);
+	raw_spin_unlock_irqrestore(&p->pi_lock, rf.flags);
+
+	return ret;
+}
+EXPORT_SYMBOL_GPL(task_call_func);
+
+/*
  * RQ-clock updating methods:
  */
 
@@ -528,6 +548,18 @@ void resched_cpu(int cpu)
 
 #ifdef CONFIG_SMP
 #ifdef CONFIG_NO_HZ_COMMON
+static int xen_housekeeping_any_cpu(void)
+{
+	int cpu;
+
+	for_each_online_cpu(cpu) {
+		if (!cpu_isolated(cpu))
+			return cpu;
+	}
+
+	return smp_processor_id();
+}
+
 /*
  * In the semi idle case, use the nearest busy CPU for migrating timers
  * from an idle CPU.  This is good for power-savings.
@@ -541,7 +573,7 @@ int get_nohz_timer_target(void)
 	int i, cpu = smp_processor_id();
 	struct sched_domain *sd;
 
-	if (!idle_cpu(cpu) && is_housekeeping_cpu(cpu))
+	if (!idle_cpu(cpu) && !cpu_isolated(cpu))
 		return cpu;
 
 	rcu_read_lock();
@@ -550,7 +582,7 @@ int get_nohz_timer_target(void)
 			if (cpu == i)
 				continue;
 
-			if (!idle_cpu(i) && is_housekeeping_cpu(i)) {
+			if (!idle_cpu(i) && !cpu_isolated(i)) {
 				cpu = i;
 				goto unlock;
 			}
@@ -558,7 +590,7 @@ int get_nohz_timer_target(void)
 	}
 
 	if (!is_housekeeping_cpu(cpu))
-		cpu = housekeeping_any_cpu();
+		cpu = xen_housekeeping_any_cpu();
 unlock:
 	rcu_read_unlock();
 	return cpu;
@@ -804,7 +836,7 @@ void activate_task(struct rq *rq, struct task_struct *p, int flags)
 	if (task_on_rq_migrating(p))
 		flags |= ENQUEUE_MIGRATED;
 
-	if (task_contributes_to_load(p))
+	if (p->sched_contributes_to_load)
 		rq->nr_uninterruptible--;
 
 	enqueue_task(rq, p, flags);
@@ -1734,9 +1766,6 @@ static inline void ttwu_activate(struct rq *rq, struct task_struct *p, int en_fl
 	activate_task(rq, p, en_flags);
 	p->on_rq = TASK_ON_RQ_QUEUED;
 
-	/* If a worker is waking up, notify the workqueue: */
-	if (p->flags & PF_WQ_WORKER)
-		wq_worker_waking_up(p, cpu_of(rq));
 }
 
 /*
@@ -2126,7 +2155,10 @@ try_to_wake_up(struct task_struct *p, unsigned int state, int wake_flags,
 
 	walt_try_to_wake_up(p);
 
-	p->sched_contributes_to_load = !!task_contributes_to_load(p);
+	p->sched_contributes_to_load =
+		(p->state & TASK_UNINTERRUPTIBLE) &&
+		!(p->state & TASK_NOLOAD) &&
+		!(p->flags & PF_FROZEN);
 	p->state = TASK_WAKING;
 
 	if (p->in_iowait) {
