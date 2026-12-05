@@ -26,11 +26,12 @@ jobs:
 
     env:
       TARGET_BRANCH: ${{ inputs.target_branch }}
-      SOURCE_REPO: https://github.com/Lvyana-ren/Xen-SuSFS.git
-      SOURCE_BRANCH: 16-ksu
+      SOURCE_REPO: https://github.com/Lvyana-ren/XEN-SUSFS-4.14.git
+      SOURCE_BRANCH: main
+      SOURCE_PATCH_PATH: patches/0001-susfs-v2.3.0-source-files.patch
       REFERENCE_REPO: https://gitlab.com/simonpunk/susfs4ksu.git
       REFERENCE_BRANCH: master
-      PATCH_PATH: kernel_patches/50_add_susfs_in_kernel-4.14.patch
+      REFERENCE_PATCH_PATH: kernel_patches/50_add_susfs_in_kernel-4.14.patch
 
     steps:
       # ============================================================
@@ -55,15 +56,16 @@ jobs:
             echo "Target branch: ${TARGET_BRANCH}"
             echo "Target commit: $(git rev-parse HEAD)"
             echo "Target commit subject: $(git log -1 --pretty=%s)"
-            echo "Kernel patch reference: ${PATCH_PATH}"
+            echo "Kernel patch reference: ${REFERENCE_PATCH_PATH}"
             echo "Patch application mode: CHECK ONLY"
             echo
           } | tee susfs-audit/target-revision.txt
 
       # ============================================================
-      # 2. Obtain the selected Xen-SuSFS source.
+      # 2. Obtain the pinned SUSFS v2.3.0 source patch from the
+      #    dedicated Xen Linux 4.14 porting workspace.
       # ============================================================
-      - name: Fetch Xen-SuSFS source
+      - name: Fetch and extract XEN-SUSFS-4.14 source
         shell: bash
         run: |
           set -euo pipefail
@@ -73,33 +75,51 @@ jobs:
             --single-branch \
             --branch "${SOURCE_BRANCH}" \
             "${SOURCE_REPO}" \
-            "$RUNNER_TEMP/Xen-SuSFS"
+            "$RUNNER_TEMP/XEN-SUSFS-4.14"
 
-          SRC="$RUNNER_TEMP/Xen-SuSFS"
+          SRC="$RUNNER_TEMP/XEN-SUSFS-4.14"
+          SOURCE_PATCH="$SRC/${SOURCE_PATCH_PATH}"
+
+          if [[ ! -s "$SOURCE_PATCH" ]]; then
+            echo "::error::SUSFS source patch was not found."
+            echo "Expected path: ${SOURCE_PATCH_PATH}"
+            exit 1
+          fi
+
+          # Apply only inside this disposable clone to extract the
+          # implementation files; the remote source repository is untouched.
+          git -C "$SRC" apply --check "$SOURCE_PATCH"
+          git -C "$SRC" apply "$SOURCE_PATCH"
 
           {
             echo "Repository: ${SOURCE_REPO}"
             echo "Branch: ${SOURCE_BRANCH}"
             echo "Commit: $(git -C "$SRC" rev-parse HEAD)"
             echo "Commit subject: $(git -C "$SRC" log -1 --pretty=%s)"
+            echo "Source patch: ${SOURCE_PATCH_PATH}"
+            echo "Source patch SHA-256: $(sha256sum "$SOURCE_PATCH" | awk '{print $1}')"
             echo
             echo "===== SUSFS version declaration ====="
             grep -n -m 5 'SUSFS_VERSION' \
-              "$SRC/include/linux/susfs.h" || true
+              "$SRC/include/linux/susfs.h"
+            echo
+            echo "===== Additional correction patch ====="
+            echo "Not applied: patches/0002-susfs-fix-ctime-bitmask.patch"
+            echo "It requires a matching userspace ABI audit."
           } | tee susfs-audit/source-revision.txt
 
       # ============================================================
       # Normalize source whitespace in the temporary clone only.
       # This prevents git diff --check from rejecting harmless
       # trailing spaces in the imported SUSFS source files.
-      # The Xen-SuSFS repository itself is never modified.
+      # The XEN-SUSFS-4.14 repository itself is never modified.
       # ============================================================
       - name: Normalize SUSFS source whitespace
         shell: bash
         run: |
           set -euo pipefail
 
-          SRC="$RUNNER_TEMP/Xen-SuSFS"
+          SRC="$RUNNER_TEMP/XEN-SUSFS-4.14"
 
           python3 - "$SRC" <<'PY'
           import sys
@@ -133,8 +153,8 @@ jobs:
           PY
 
       # ============================================================
-      # 3. Obtain the upstream Linux 4.14 patch for auditing.
-      #    This step never applies the patch.
+      # 3. Obtain the older upstream Linux 4.14 patch as an audit
+      #    reference only. It is NOT the SUSFS source being imported.
       # ============================================================
       - name: Fetch upstream Linux 4.14 SUSFS patch
         shell: bash
@@ -150,11 +170,11 @@ jobs:
             "${REFERENCE_REPO}" \
             "$PATCH_REPO"
 
-          PATCH_FILE="${PATCH_REPO}/${PATCH_PATH}"
+          PATCH_FILE="${PATCH_REPO}/${REFERENCE_PATCH_PATH}"
 
           if [[ ! -s "$PATCH_FILE" ]]; then
             echo "::error::Linux 4.14 SUSFS patch was not found."
-            echo "Expected path: ${PATCH_PATH}"
+            echo "Expected path: ${REFERENCE_PATCH_PATH}"
             exit 1
           fi
 
@@ -168,7 +188,7 @@ jobs:
             echo
             echo "Repository: ${REFERENCE_REPO}"
             echo "Branch: ${REFERENCE_BRANCH}"
-            echo "Patch: ${PATCH_PATH}"
+            echo "Patch: ${REFERENCE_PATCH_PATH}"
             echo
             echo "===== Version declarations found in patch ====="
             grep -n -E 'SUSFS_VERSION|susfs_version' \
@@ -228,7 +248,7 @@ jobs:
           {
             echo "Target branch: ${TARGET_BRANCH}"
             echo "Target commit: $(git rev-parse HEAD)"
-            echo "Patch: ${PATCH_PATH}"
+            echo "Patch: ${REFERENCE_PATCH_PATH}"
             echo
             echo "===== git apply --check output ====="
           } > susfs-audit/patch-dry-run.txt
@@ -252,8 +272,8 @@ jobs:
             fi
           } | tee -a susfs-audit/patch-dry-run.txt
 
-          # Deliberately do not apply the patch or fail this job just
-          # because the upstream patch conflicts with the target tree.
+          # Deliberately do not apply this legacy reference patch or fail
+          # the job merely because it conflicts with the target tree.
 
       # ============================================================
       # 5. Import only the three source files, after full preflight.
@@ -264,7 +284,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          SRC="$RUNNER_TEMP/Xen-SuSFS"
+          SRC="$RUNNER_TEMP/XEN-SUSFS-4.14"
 
           python3 - "$SRC" "$GITHUB_WORKSPACE" <<'PY'
           import shutil
@@ -332,7 +352,7 @@ jobs:
               print(f"VERIFIED: {rel}")
 
           if not to_copy:
-              print("All three files already exist and match Xen-SuSFS.")
+              print("All three files already exist and match XEN-SUSFS-4.14.")
           PY
 
       # ============================================================
@@ -408,7 +428,7 @@ jobs:
 
           if git diff --cached --quiet; then
             echo "No source changes to commit."
-            echo "The three files already match Xen-SuSFS."
+            echo "The three files already match XEN-SUSFS-4.14."
             exit 0
           fi
 
