@@ -181,18 +181,18 @@ jobs:
             exit 1
           }
 
-          # Apply the same Xen SUSFS v2.3.0 compatibility bridge used by branch KSUN.
+          # Apply the same Xen SUSFS v2.4.0 compatibility bridge used by branch KSUN.
           python3 scripts/apply-ksun-susfs-compat.py KernelSU-Next
           git -C KernelSU-Next diff --check
           grep -q 'config KSU_SUSFS' KernelSU-Next/kernel/Kconfig
           grep -q 'SUSFS_MAGIC' KernelSU-Next/kernel/supercall/supercall.c
           grep -q 'XEN-SUSFS-KSUN-COMPAT: setuid runtime' KernelSU-Next/kernel/hook/setuid_hook.c
 
-          # Require the actual kernel-side SUSFS v2.3.0 sources before configuring SUSFS.
-          test -s fs/susfs.c || { echo "::error::Missing fs/susfs.c; add SUSFS v2.3.0 kernel sources before building Xen-KSU."; exit 1; }
-          test -s include/linux/susfs.h || { echo "::error::Missing include/linux/susfs.h; add SUSFS v2.3.0 kernel sources before building Xen-KSU."; exit 1; }
-          test -s include/linux/susfs_def.h || { echo "::error::Missing include/linux/susfs_def.h; add SUSFS v2.3.0 kernel sources before building Xen-KSU."; exit 1; }
-          grep -q '^#define SUSFS_VERSION "v2.3.0"' include/linux/susfs.h || { echo "::error::Kernel SUSFS source is not v2.3.0."; exit 1; }
+          # Require the actual kernel-side SUSFS v2.4.0 sources before configuring SUSFS.
+          test -s fs/susfs.c || { echo "::error::Missing fs/susfs.c; add SUSFS v2.4.0 kernel sources before building Xen-KSU."; exit 1; }
+          test -s include/linux/susfs.h || { echo "::error::Missing include/linux/susfs.h; add SUSFS v2.4.0 kernel sources before building Xen-KSU."; exit 1; }
+          test -s include/linux/susfs_def.h || { echo "::error::Missing include/linux/susfs_def.h; add SUSFS v2.4.0 kernel sources before building Xen-KSU."; exit 1; }
+          grep -q '^#define SUSFS_VERSION "v2.4.0"' include/linux/susfs.h || { echo "::error::Kernel SUSFS source is not v2.4.0."; exit 1; }
           grep -q 'obj-$(CONFIG_KSU_SUSFS) += susfs.o' fs/Makefile || { echo "::error::fs/Makefile is missing the SUSFS build entry."; exit 1; }
 
           grep -q 'config KSU_MANUAL_HOOK' KernelSU-Next/kernel/Kconfig
@@ -1248,18 +1248,18 @@ jobs:
             exit 1
           }
 
-          # Apply the same Xen SUSFS v2.3.0 compatibility bridge used by branch KSUN.
+          # Apply the same Xen SUSFS v2.4.0 compatibility bridge used by branch KSUN.
           python3 scripts/apply-ksun-susfs-compat.py KernelSU-Next
           git -C KernelSU-Next diff --check
           grep -q 'config KSU_SUSFS' KernelSU-Next/kernel/Kconfig
           grep -q 'SUSFS_MAGIC' KernelSU-Next/kernel/supercall/supercall.c
           grep -q 'XEN-SUSFS-KSUN-COMPAT: setuid runtime' KernelSU-Next/kernel/hook/setuid_hook.c
 
-          # Require the actual kernel-side SUSFS v2.3.0 sources before configuring SUSFS.
-          test -s fs/susfs.c || { echo "::error::Missing fs/susfs.c; add SUSFS v2.3.0 kernel sources before building Xen-KSU."; exit 1; }
-          test -s include/linux/susfs.h || { echo "::error::Missing include/linux/susfs.h; add SUSFS v2.3.0 kernel sources before building Xen-KSU."; exit 1; }
-          test -s include/linux/susfs_def.h || { echo "::error::Missing include/linux/susfs_def.h; add SUSFS v2.3.0 kernel sources before building Xen-KSU."; exit 1; }
-          grep -q '^#define SUSFS_VERSION "v2.3.0"' include/linux/susfs.h || { echo "::error::Kernel SUSFS source is not v2.3.0."; exit 1; }
+          # Require the actual kernel-side SUSFS v2.4.0 sources before configuring SUSFS.
+          test -s fs/susfs.c || { echo "::error::Missing fs/susfs.c; add SUSFS v2.4.0 kernel sources before building Xen-KSU."; exit 1; }
+          test -s include/linux/susfs.h || { echo "::error::Missing include/linux/susfs.h; add SUSFS v2.4.0 kernel sources before building Xen-KSU."; exit 1; }
+          test -s include/linux/susfs_def.h || { echo "::error::Missing include/linux/susfs_def.h; add SUSFS v2.4.0 kernel sources before building Xen-KSU."; exit 1; }
+          grep -q '^#define SUSFS_VERSION "v2.4.0"' include/linux/susfs.h || { echo "::error::Kernel SUSFS source is not v2.4.0."; exit 1; }
           grep -q 'obj-$(CONFIG_KSU_SUSFS) += susfs.o' fs/Makefile || { echo "::error::fs/Makefile is missing the SUSFS build entry."; exit 1; }
 
           grep -q 'config KSU_MANUAL_HOOK' KernelSU-Next/kernel/Kconfig
