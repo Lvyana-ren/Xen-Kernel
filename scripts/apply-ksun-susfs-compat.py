@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the Xen-SuSFS v2.3.0 compatibility bridge to the pinned KSUN source.
+"""Apply the Xen-SuSFS v2.4.0 compatibility bridge to the pinned KSUN source.
 
 This is a narrow overlay for the current KSUN pin. It does not replace KSUN,
 change hook mode, or enable KPROBES. Run it after checkout of the pinned SHA.
@@ -25,7 +25,7 @@ config KSU_SUSFS
     depends on THREAD_INFO_IN_TASK
     default y
     help
-        Enable the SUSFS v2.3.0 interface in KernelSU-Next.
+        Enable the SUSFS v2.4.0 interface in KernelSU-Next.
 
 config KSU_SUSFS_SUS_PATH
     bool "Enable SUS_PATH"
@@ -604,7 +604,7 @@ def main() -> int:
         setuid_path: setuid,
     })
 
-    print("Applied XEN-SUSFS v2.3.0 compatibility bridge.")
+    print("Applied XEN-SUSFS v2.4.0 compatibility bridge.")
     print(f"KSUN revision retained: {actual_sha}")
     print("KSU_MANUAL_HOOK and KPROBES settings were not changed.")
     print("Next: verify .config, apply the kernel call-site candidate, then compile.")
