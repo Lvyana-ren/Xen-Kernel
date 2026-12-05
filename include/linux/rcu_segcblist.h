@@ -33,6 +33,8 @@ struct rcu_cblist {
 	struct rcu_head **tail;
 	long len;
 	long len_lazy;
+	u8 enabled;
+	u8 offloaded;
 };
 
 #define RCU_CBLIST_INITIALIZER(n) { .head = NULL, .tail = &n.head }
