@@ -423,6 +423,12 @@ struct load_weight {
  * Then it is the load_weight's responsibility to consider overflow
  * issues.
  */
+struct util_est {
+	unsigned int			enqueued;
+	unsigned int			ewma;
+#define UTIL_EST_WEIGHT_SHIFT		2
+} __attribute__((__aligned__(sizeof(u64))));
+
 struct sched_avg {
 	u64				last_update_time;
 	u64				load_sum;
@@ -432,7 +438,7 @@ struct sched_avg {
 	unsigned long			load_avg;
 	unsigned long			runnable_avg;
 	unsigned long			util_avg;
-	unsigned int			util_est;
+	struct util_est			util_est;
 } ____cacheline_aligned;
 
 /*
@@ -443,8 +449,7 @@ struct sched_avg {
  * Since max value of util_est for a task is 1024 (PELT util_avg for a task)
  * it is safe to use MSB.
  */
-#define UTIL_EST_WEIGHT_SHIFT		5
-#define UTIL_AVG_UNCHANGED		0x80000000
+#define UTIL_AVG_UNCHANGED		0x1
 
 struct sched_statistics {
 #ifdef CONFIG_SCHEDSTATS
