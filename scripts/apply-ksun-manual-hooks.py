@@ -46,7 +46,7 @@ def read_source(path):
     p = Path(path)
     if not p.is_file():
         raise RuntimeError(f"Missing source file: {path}")
-    original = path.read_bytes()
+    original = p.read_bytes()
     ORIGINALS[path] = original
     return p, original.decode("utf-8")
 
