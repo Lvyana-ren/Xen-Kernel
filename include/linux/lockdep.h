@@ -558,6 +558,21 @@ struct pin_cookie { };
 
 #endif /* !LOCKDEP */
 
+/*
+ * IRQ-state assertions used by newer RCU and scheduler code.  The 4.14
+ * lockdep core does not provide the newer hardirq trace-state helpers, so
+ * validate the actual local IRQ state when lockdep is enabled.
+ */
+#ifdef CONFIG_LOCKDEP
+#define lockdep_assert_irqs_enabled() \
+	do { WARN_ON_ONCE(debug_locks && irqs_disabled()); } while (0)
+#define lockdep_assert_irqs_disabled() \
+	do { WARN_ON_ONCE(debug_locks && !irqs_disabled()); } while (0)
+#else
+#define lockdep_assert_irqs_enabled() do { } while (0)
+#define lockdep_assert_irqs_disabled() do { } while (0)
+#endif
+
 enum xhlock_context_t {
 	XHLOCK_HARD,
 	XHLOCK_SOFT,
