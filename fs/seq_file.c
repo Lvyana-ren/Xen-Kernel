@@ -15,6 +15,7 @@
 #include <linux/mm.h>
 #include <linux/printk.h>
 #include <linux/kernel.h>
+#include <linux/string.h>
 #include <linux/string_helpers.h>
 
 #include <linux/uaccess.h>
