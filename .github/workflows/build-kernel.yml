@@ -281,7 +281,6 @@ jobs:
             CONFIG_KSU_SUSFS_SUS_PATH=y
             CONFIG_KSU_SUSFS_SUS_MOUNT=y
             CONFIG_KSU_SUSFS_SUS_KSTAT=y
-            CONFIG_KSU_SUSFS_TRY_UMOUNT=y
             CONFIG_KSU_SUSFS_SPOOF_UNAME=y
             CONFIG_KSU_SUSFS_ENABLE_LOG=y
             CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y
@@ -1323,7 +1322,6 @@ jobs:
             --enable KSU_SUSFS_SUS_PATH \
             --enable KSU_SUSFS_SUS_MOUNT \
             --enable KSU_SUSFS_SUS_KSTAT \
-            --enable KSU_SUSFS_TRY_UMOUNT \
             --enable KSU_SUSFS_SPOOF_UNAME \
             --enable KSU_SUSFS_ENABLE_LOG \
             --enable KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS \
@@ -1348,7 +1346,6 @@ jobs:
             CONFIG_KSU_SUSFS_SUS_PATH=y
             CONFIG_KSU_SUSFS_SUS_MOUNT=y
             CONFIG_KSU_SUSFS_SUS_KSTAT=y
-            CONFIG_KSU_SUSFS_TRY_UMOUNT=y
             CONFIG_KSU_SUSFS_SPOOF_UNAME=y
             CONFIG_KSU_SUSFS_ENABLE_LOG=y
             CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y
