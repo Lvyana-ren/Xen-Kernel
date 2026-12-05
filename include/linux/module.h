@@ -39,6 +39,7 @@ struct modversion_info {
 };
 
 struct module;
+struct srcu_struct;
 struct exception_table_entry;
 
 struct module_kobject {
@@ -436,6 +437,10 @@ struct module {
 #ifdef CONFIG_TRACEPOINTS
 	unsigned int num_tracepoints;
 	struct tracepoint * const *tracepoints_ptrs;
+#endif
+#ifdef CONFIG_TREE_SRCU
+	unsigned int num_srcu_structs;
+	struct srcu_struct **srcu_struct_ptrs;
 #endif
 #ifdef CONFIG_BPF_EVENTS
 	unsigned int num_bpf_raw_events;
