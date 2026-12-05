@@ -187,6 +187,7 @@ jobs:
           # Android 16 BPF compatibility: process-scoped uname + no-op helper fallback.
           scripts/config --file out/.config --enable ANDROID_16_BPF
           scripts/config --file out/.config \
+            --enable FTRACE \
             --enable KPROBES \
             --enable KPROBE_EVENTS \
             --enable BPF_EVENTS \
@@ -241,13 +242,13 @@ jobs:
           echo "Android 16 BPF fake-uname compatibility is enabled."
 
           echo "===== Kprobes / BPF tracing configuration audit ====="
-          for item in CONFIG_KPROBES=y CONFIG_KPROBE_EVENTS=y CONFIG_BPF_EVENTS=y CONFIG_DEBUG_INFO_DWARF4=y; do
+          for item in CONFIG_FTRACE=y CONFIG_KPROBES=y CONFIG_KPROBE_EVENTS=y CONFIG_BPF_EVENTS=y CONFIG_DEBUG_INFO_DWARF4=y; do
             if ! grep -Fqx "${item}" out/.config; then
               echo "::error::Required BPF tracing config missing: ${item}"
               exit 1
             fi
           done
-          grep -E '^(CONFIG_(KPROBES|KPROBE_EVENTS|BPF_EVENTS|DEBUG_INFO|DEBUG_INFO_DWARF4|DEBUG_INFO_BTF|BPF_PRELOAD))=' out/.config || true
+          grep -E '^(CONFIG_(FTRACE|KPROBES|KPROBE_EVENTS|BPF_EVENTS|DEBUG_INFO|DEBUG_INFO_DWARF4|DEBUG_INFO_BTF|BPF_PRELOAD))=' out/.config || true
           echo "Kprobes and BPF tracing events are enabled; BTF/preload remain deferred pending host tools."
 
           echo "===== Effective LTO / optimization / governor configuration ====="
