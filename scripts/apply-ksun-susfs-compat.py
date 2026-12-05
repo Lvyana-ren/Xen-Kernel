@@ -6,8 +6,11 @@ change hook mode, or enable KPROBES. Run it after checkout of the pinned SHA.
 """
 from __future__ import annotations
 
+import os
+import stat
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 EXPECTED_KSUN_SHA = "7d8c81cc67552ab179702b66b20e811a0d4ef435"
@@ -350,6 +353,48 @@ def replace_once(text: str, old: str, new: str, label: str) -> str:
     return text.replace(old, new, 1)
 
 
+def write_texts_atomically(updates: dict[Path, str]) -> None:
+    """Prepare all replacements first and roll back if any replace fails."""
+    originals = {}
+    temporary = {}
+    replaced = []
+    try:
+        for path in updates:
+            if not path.is_file():
+                raise RuntimeError(f"Refusing to replace missing source: {path}")
+            originals[path] = (path.read_bytes(), stat.S_IMODE(path.stat().st_mode))
+
+        for path, content in updates.items():
+            fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.xen-", dir=str(path.parent))
+            temporary[path] = Path(tmp_name)
+            with os.fdopen(fd, "w", encoding="utf-8", newline="") as stream:
+                stream.write(content)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.chmod(tmp_name, originals[path][1])
+
+        for path, tmp_path in temporary.items():
+            os.replace(tmp_path, path)
+            replaced.append(path)
+    except Exception:
+        for path in reversed(replaced):
+            original, mode = originals[path]
+            fd, rollback_name = tempfile.mkstemp(prefix=f".{path.name}.rollback-", dir=str(path.parent))
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(original)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.chmod(rollback_name, mode)
+            os.replace(rollback_name, path)
+        raise
+    finally:
+        for tmp_path in temporary.values():
+            try:
+                tmp_path.unlink()
+            except FileNotFoundError:
+                pass
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print(f"Usage: {sys.argv[0]} /path/to/KernelSU-Next", file=sys.stderr)
@@ -547,15 +592,17 @@ def main() -> int:
         raise RuntimeError("kernel/Kbuild already contains the XEN-SUSFS bridge")
     kbuild = kbuild.rstrip() + "\n\n" + KBUILD_BLOCK.strip() + "\n"
 
-    # All anchors are validated before any file is written.
-    kconfig_path.write_text(kconfig, encoding="utf-8")
-    supercall_path.write_text(supercall, encoding="utf-8")
-    dispatch_path.write_text(dispatch, encoding="utf-8")
-    kbuild_path.write_text(kbuild, encoding="utf-8")
-    selinux_path.write_text(selinux, encoding="utf-8")
-    umount_path.write_text(umount, encoding="utf-8")
-    init_path.write_text(init, encoding="utf-8")
-    setuid_path.write_text(setuid, encoding="utf-8")
+    # All anchors are validated before a transactional multi-file replacement.
+    write_texts_atomically({
+        kconfig_path: kconfig,
+        supercall_path: supercall,
+        dispatch_path: dispatch,
+        kbuild_path: kbuild,
+        selinux_path: selinux,
+        umount_path: umount,
+        init_path: init,
+        setuid_path: setuid,
+    })
 
     print("Applied XEN-SUSFS v2.3.0 compatibility bridge.")
     print(f"KSUN revision retained: {actual_sha}")
