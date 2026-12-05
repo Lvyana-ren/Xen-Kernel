@@ -237,6 +237,21 @@ jobs:
 
           "${KMAKE[@]}" olddefconfig
 
+          echo "===== KernelSU manual-hook configuration audit ====="
+          for item in CONFIG_KSU=y CONFIG_KSU_MANUAL_HOOK=y; do
+            if ! grep -Fqx "${item}" out/.config; then
+              echo "::error::Required KernelSU config missing: ${item}"
+              exit 1
+            fi
+          done
+          for symbol in CONFIG_KSU_KPROBES_HOOK CONFIG_KSU_SYSCALL_TABLE_HOOK; do
+            if grep -q "^${symbol}=y$" out/.config; then
+              echo "::error::Unexpected alternate KernelSU hook backend enabled: ${symbol}"
+              exit 1
+            fi
+          done
+          grep -E '^(CONFIG_KSU|CONFIG_KSU_MANUAL_HOOK|CONFIG_KSU_KPROBES_HOOK|CONFIG_KSU_SYSCALL_TABLE_HOOK)=' out/.config
+
           echo "===== OxygenOS Android/vendor ABI configuration audit ====="
           required_config=(
             CONFIG_ANDROID_BINDER_IPC=y
@@ -412,6 +427,10 @@ jobs:
             grep -E '^(CONFIG_(ANDROID_BINDER_IPC|ANDROID_BINDERFS|ANDROID_BINDER_DEVICES|CGROUPS|CPUSETS|CGROUP_CPUACCT|BLK_CGROUP|PROC_FS|SYSFS|SECURITY_SELINUX|DEFAULT_SECURITY_SELINUX|MACH_XIAOMI|MACH_XIAOMI_SM8150|MACH_XIAOMI_VAYU|BUILD_ARM64_DT_OVERLAY))=' out/.config || true
           } > artifacts/oxygenos-abi-config.txt
           git rev-parse HEAD > artifacts/source-commit.txt 2>/dev/null || true
+          if [[ -d KernelSU-Next/.git ]]; then
+            git -C KernelSU-Next rev-parse HEAD > artifacts/ksun-commit.txt 2>/dev/null || true
+            git -C KernelSU-Next diff --stat > artifacts/ksun-local-diffstat.txt 2>/dev/null || true
+          fi
           clang --version > artifacts/clang-version.txt 2>&1 || true
           ccache -s > artifacts/ccache-stats.txt 2>&1 || true
           git diff -- drivers/soc/qcom/hyp_core_ctl.c drivers/block/zram/zram_drv.c > artifacts/workflow-source-patches.diff 2>/dev/null || true
