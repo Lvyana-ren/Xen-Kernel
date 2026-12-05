@@ -161,6 +161,39 @@ jobs:
           grep -n 'default_compressor' drivers/block/zram/zram_drv.c
           git diff --check
 
+      - name: Install pinned KernelSU-Next and apply Xen manual hooks
+        shell: bash
+        env:
+          KSUN_REPO: https://github.com/Lvyana-ren/KernelSU-Next
+          KSUN_SHA: 7d8c81cc67552ab179702b66b20e811a0d4ef435
+        run: |
+          set -euo pipefail
+          test ! -e KernelSU-Next
+          git clone "$KSUN_REPO" KernelSU-Next
+          git -C KernelSU-Next checkout --detach "$KSUN_SHA"
+          ACTUAL="$(git -C KernelSU-Next rev-parse HEAD)"
+          test "$ACTUAL" = "$KSUN_SHA" || {
+            echo "::error::KSUN SHA mismatch: $ACTUAL"
+            exit 1
+          }
+
+          grep -q 'config KSU_MANUAL_HOOK' KernelSU-Next/kernel/Kconfig
+          ln -sfn ../KernelSU-Next/kernel drivers/kernelsu
+          grep -q 'obj-$(CONFIG_KSU) += kernelsu/' drivers/Makefile || \
+            printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> drivers/Makefile
+          grep -q 'source "drivers/kernelsu/Kconfig"' drivers/Kconfig || \
+            sed -i '/^endmenu/i source "drivers/kernelsu/Kconfig"' drivers/Kconfig
+
+          python3 scripts/apply-ksun-manual-hooks.py
+          grep -q 'ksu_handle_execveat' fs/exec.c
+          grep -q 'ksu_handle_faccessat' fs/open.c
+          grep -Eq 'ksu_handle_sys_read|ksu_vfs_read_hook' fs/read_write.c
+          grep -q 'ksu_handle_stat' fs/stat.c
+          grep -q 'ksu_handle_sys_reboot' kernel/reboot.c
+          git diff --check
+          echo "Pinned KSUN commit: $ACTUAL"
+          git -C KernelSU-Next log -1 --oneline
+
       - name: Configure optimized OxygenOS vayu kernel
         shell: bash
         run: |
@@ -190,6 +223,11 @@ jobs:
           scripts/config --file out/.config \
             --set-str LOCALVERSION "-Xen+5~Beta" \
             --disable LOCALVERSION_AUTO \
+            --enable MODULES \
+            --enable KSU \
+            --enable KSU_MANUAL_HOOK \
+            --disable KSU_KPROBES_HOOK \
+            --disable KSU_SYSCALL_TABLE_HOOK \
             --enable LTO \
             --enable LTO_CLANG \
             --enable THINLTO \
