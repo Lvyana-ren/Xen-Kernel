@@ -115,7 +115,7 @@ def patch_exec():
         "\treturn do_execveat_common(fd, filename, argv, envp, flags);"
     )
     native_at_new = (
-        "\tksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);\\n"
+        "\tksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);\n"
         + native_at_old
     )
     text = patch_function(
@@ -130,7 +130,7 @@ def patch_exec():
         "\treturn do_execveat_common(fd, filename, argv, envp, flags);"
     )
     compat_at_new = (
-        "\tksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);\\n"
+        "\tksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);\n"
         + compat_at_old
     )
     text = patch_function(
