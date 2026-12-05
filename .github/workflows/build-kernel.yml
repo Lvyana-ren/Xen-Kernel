@@ -50,9 +50,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile \\
-            scripts/apply-ksun-manual-hooks.py \\
-            scripts/apply-ksun-susfs-compat.py
+          python3 -m py_compile scripts/apply-ksun-manual-hooks.py scripts/apply-ksun-susfs-compat.py
           grep -Fq 'CONFIG_KSU_SUSFS_SUS_MEMFD=y        shell: bash
         run: |
           set -euo pipefail
