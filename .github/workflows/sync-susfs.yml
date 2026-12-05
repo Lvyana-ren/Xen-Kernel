@@ -1,0 +1,121 @@
+name: Xen-Kernel - Sync SUSFS v2.4.0
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  SOURCE_REPO: Lvyana-ren/XEN-SUSFS-4.14
+  SOURCE_BRANCH: SuSFS-2.4.0
+  SOURCE_COMMIT: 63a0544edaf3cd03a7826569f7755e171fb96c16
+  TARGET_REPO: Lvyana-ren/Xen-Kernel
+
+jobs:
+  sync-susfs:
+    name: Import SUSFS v2.4.0 into selected branch
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate selected branch
+        shell: bash
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          if [ "$REF_TYPE" != "branch" ]; then
+            echo "::error::Run this workflow from a branch, not a tag."
+            exit 1
+          fi
+          if [ -z "$TARGET_BRANCH" ]; then
+            echo "::error::Unable to determine target branch."
+            exit 1
+          fi
+          echo "Selected target branch: $TARGET_BRANCH"
+
+      - name: Checkout SUSFS source branch
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ env.SOURCE_BRANCH }}
+          path: susfs-source
+          fetch-depth: 1
+
+      - name: Checkout selected Xen-Kernel branch
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.TARGET_REPO }}
+          ref: ${{ github.ref_name }}
+          path: xen-kernel
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 1
+
+      - name: Validate SUSFS source revision and files
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual_sha=$(git -C susfs-source rev-parse HEAD)
+          echo "Expected source commit: $SOURCE_COMMIT"
+          echo "Actual source commit:   $actual_sha"
+          if [ "$actual_sha" != "$SOURCE_COMMIT" ]; then
+            echo "::error::SUSFS branch has moved from the audited commit."
+            exit 1
+          fi
+
+          files=(
+            "fs/susfs.c"
+            "include/linux/susfs.h"
+            "include/linux/susfs_def.h"
+          )
+          for file in "${files[@]}"; do
+            test -f "susfs-source/$file" || {
+              echo "::error::Missing SUSFS source file: $file"
+              exit 1
+            }
+            echo "[OK] $file"
+          done
+
+          if ! grep -Eq 'SUSFS_VERSION[[:space:]]+"v2\.4\.0"' \
+            susfs-source/include/linux/susfs.h; then
+            echo "::error::Source header does not identify SUSFS v2.4.0"
+            exit 1
+          fi
+          echo "SUSFS v2.4.0 source validation passed."
+
+      - name: Copy SUSFS core files into selected branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p xen-kernel/fs xen-kernel/include/linux
+          cp susfs-source/fs/susfs.c xen-kernel/fs/susfs.c
+          cp susfs-source/include/linux/susfs.h xen-kernel/include/linux/susfs.h
+          cp susfs-source/include/linux/susfs_def.h xen-kernel/include/linux/susfs_def.h
+
+      - name: Verify copied files
+        shell: bash
+        run: |
+          set -euo pipefail
+          diff -q susfs-source/fs/susfs.c xen-kernel/fs/susfs.c
+          diff -q susfs-source/include/linux/susfs.h xen-kernel/include/linux/susfs.h
+          diff -q susfs-source/include/linux/susfs_def.h xen-kernel/include/linux/susfs_def.h
+          echo "All three files match the audited SUSFS source."
+
+      - name: Commit and push to selected branch
+        shell: bash
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          cd xen-kernel
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add fs/susfs.c include/linux/susfs.h include/linux/susfs_def.h
+          if git diff --cached --quiet; then
+            echo "No changes: SUSFS v2.4.0 files are already synchronized."
+            exit 0
+          fi
+          git commit -m "sync: import SUSFS v2.4.0 core source"
+          git push origin "HEAD:${TARGET_BRANCH}"
+          echo "SUSFS v2.4.0 files pushed to ${TARGET_BRANCH}."
