@@ -57,7 +57,8 @@ jobs:
             echo "Target commit: $(git rev-parse HEAD)"
             echo "Target commit subject: $(git log -1 --pretty=%s)"
             echo "Kernel patch reference: ${REFERENCE_PATCH_PATH}"
-            echo "Patch application mode: CHECK ONLY"
+            echo "Reference patch mode: CHECK ONLY"
+            echo "Source patch: extracted only inside disposable source clone"
             echo
           } | tee susfs-audit/target-revision.txt
 
@@ -231,8 +232,8 @@ jobs:
               print(path)
           PY
 
-          echo "Patch reference fetched successfully."
-          echo "No patch has been applied."
+          echo "Legacy reference patch fetched successfully."
+          echo "No reference patch has been applied to the Xen-Kernel target tree."
 
       # ============================================================
       # 4. Dry-run the patch against the current target branch.
