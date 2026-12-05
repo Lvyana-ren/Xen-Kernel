@@ -20,6 +20,9 @@ else
 obj-y +=	no-block.o
 endif
 
+# Xen-Kernel SuSFS v2.4.0
+obj-$(CONFIG_KSU_SUSFS) += susfs.o
+
 obj-$(CONFIG_PROC_FS) += proc_namespace.o
 
 obj-y				+= notify/
