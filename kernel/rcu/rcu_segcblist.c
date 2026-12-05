@@ -153,6 +153,7 @@ void rcu_segcblist_init(struct rcu_segcblist *rsclp)
 		rsclp->tails[i] = &rsclp->head;
 	rcu_segcblist_set_len(rsclp, 0);
 	rsclp->enabled = 1;
+	rsclp->offloaded = 0;
 }
 
 /*
