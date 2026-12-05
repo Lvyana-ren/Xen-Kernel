@@ -45,16 +45,17 @@ def patch_function(text, start_marker, old, new, label):
 def read_source(path):
     p = Path(path)
     if not p.is_file():
-        raise RuntimeError(f"Missing source file: {path}")
+        raise RuntimeError(f"Missing source file: {p}")
     original = p.read_bytes()
     ORIGINALS[p] = original
     return p, original.decode("utf-8")
 
 
 def write_source(path, text):
-    # Stage only. No source file is modified until every hook validates.
-    PATCHES[Path(path)] = text
-    print(f"Staged patch for {path}")
+    # Keep staged patches keyed by Path objects for commit and rollback.
+    p = Path(path)
+    PATCHES[p] = text
+    print(f"Staged patch for {p}")
 
 
 def commit_patches():
