@@ -37,3 +37,29 @@ This is a compatibility port against the donor's BPF implementation, not a whole
 ## Next compile gate
 
 Build the exact `5.10` branch with `vayu_defconfig`. If the build fails, resolve errors in dependency order rather than importing the donor's 5.15-only RCU/cgroup/networking changes wholesale. Do not flash until the build completes and the resulting boot image is tested on-device.
+
+
+## Feature activation follow-up
+
+The active GitHub Actions workflow builds `vayu_oxygenos_defconfig`, not `vayu_defconfig`. Both defconfigs have now been aligned for the supported tracing change.
+
+### Enabled
+
+- `CONFIG_KPROBES=y`
+- `CONFIG_KPROBE_EVENTS=y`
+- `CONFIG_BPF_EVENTS=y`
+- `CONFIG_DEBUG_INFO_DWARF4=y`
+
+The workflow now explicitly requests these options after loading `vayu_oxygenos_defconfig`, runs `olddefconfig`, and fails the configuration stage if any of the four options does not survive dependency resolution. ARM64 advertises `HAVE_KPROBES` and `HAVE_REGS_AND_STACK_ACCESS_API`; the target also has `MODULES`, `PERF_EVENTS`, and `BPF_SYSCALL`, satisfying the relevant Kconfig dependencies.
+
+### Deliberately not enabled yet
+
+- `CONFIG_DEBUG_INFO_BTF`: the source tree has the BTF generation hook in `scripts/link-vmlinux.sh`, but does not contain `tools/bpf/resolve_btfids`, which the top-level Makefile points to. Enabling BTF now would reach a missing build tool at final link. The workflow needs a compatible `resolve_btfids` host tool port before this can be safely enabled. `pahole` alone is not sufficient.
+- `CONFIG_BPF_PRELOAD`: the preload iterator Makefile invokes `tools/bpf/bpftool`, but the target `tools/` tree has no `bpf/` directory. The BPF preload UMD also needs its iterator skeleton generation path. Enabling it before porting bpftool would cause a predictable build failure.
+- `CONFIG_BPF_LSM`: `security/bpf/` is empty in this branch and no corresponding BPF LSM Kconfig implementation is present. The stale disabled line in the generated defconfigs is not an implementation. This needs a complete LSM backport, not a config toggle.
+
+### Workflow changes
+
+- The `build-kernel.yml` dependency install was not changed for BTF because BTF is intentionally still disabled until `resolve_btfids` is present.
+- The workflow now validates the Kprobes/BPF tracing config after `olddefconfig`.
+- Build and boot validation remain pending; the workflow has not been dispatched from this session.
