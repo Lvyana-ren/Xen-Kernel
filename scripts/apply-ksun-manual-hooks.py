@@ -1,5 +1,12 @@
 
 from pathlib import Path
+import os
+import stat
+import tempfile
+
+
+PATCHES = {}
+ORIGINALS = {}
 
 
 def replace_once(text, old, new, label):
@@ -39,12 +46,62 @@ def read_source(path):
     p = Path(path)
     if not p.is_file():
         raise RuntimeError(f"Missing source file: {path}")
-    return p, p.read_text()
+    original = path.read_bytes()
+    ORIGINALS[path] = original
+    return p, original.decode("utf-8")
 
 
 def write_source(path, text):
-    path.write_text(text)
-    print(f"Patched {path}")
+    # Stage only. No source file is modified until every hook validates.
+    PATCHES[path] = text
+    print(f"Staged patch for {path}")
+
+
+def commit_patches():
+    if not PATCHES:
+        raise RuntimeError("No source patches were staged")
+
+    temporary = {}
+    replaced = []
+    try:
+        # Preflight all targets before creating or replacing anything.
+        for path, expected in ORIGINALS.items():
+            if not path.is_file() or path.read_bytes() != expected:
+                raise RuntimeError(f"Source changed during patch preparation: {path}")
+
+        # Prepare complete replacement files beside their destinations.
+        for path, text in PATCHES.items():
+            mode = stat.S_IMODE(path.stat().st_mode)
+            fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.xen-", dir=str(path.parent))
+            temporary[path] = Path(tmp_name)
+            with os.fdopen(fd, "w", encoding="utf-8", newline="") as stream:
+                stream.write(text)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.chmod(tmp_name, mode)
+
+        # Replace one by one; retain original bytes for rollback on failure.
+        for path, tmp_path in temporary.items():
+            os.replace(tmp_path, path)
+            replaced.append(path)
+
+        print(f"Committed {len(replaced)} manual-hook source patches.")
+    except Exception:
+        for path in reversed(replaced):
+            fd, rollback_name = tempfile.mkstemp(prefix=f".{path.name}.rollback-", dir=str(path.parent))
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(ORIGINALS[path])
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.chmod(rollback_name, stat.S_IMODE(path.stat().st_mode))
+            os.replace(rollback_name, path)
+        raise
+    finally:
+        for tmp_path in temporary.values():
+            try:
+                tmp_path.unlink()
+            except FileNotFoundError:
+                pass
 
 
 def patch_exec():
@@ -350,6 +407,7 @@ def main():
     patch_read()
     patch_stat()
     patch_reboot()
+    commit_patches()
 
     print("All Xen-Kernel manual hooks applied, including native/compat execveat.")
 
