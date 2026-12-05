@@ -178,6 +178,8 @@ jobs:
           }
 
           grep -q 'config KSU_MANUAL_HOOK' KernelSU-Next/kernel/Kconfig
+          grep -q '^int ksu_handle_execveat(' KernelSU-Next/kernel/core/init.c
+          grep -q 'ksu_handle_execveat_ksud' KernelSU-Next/kernel/core/init.c
           ln -sfn ../KernelSU-Next/kernel drivers/kernelsu
           grep -q 'obj-$(CONFIG_KSU) += kernelsu/' drivers/Makefile || \
             printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> drivers/Makefile
