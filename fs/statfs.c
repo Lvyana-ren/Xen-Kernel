@@ -67,6 +67,17 @@ static int statfs_by_dentry(struct dentry *dentry, struct kstatfs *buf)
 	return retval;
 }
 
+/* Narrow wrappers used by the SUSFS kstat implementation in fs/susfs.c. */
+int statfs_by_dentry_wrapper(struct dentry *dentry, struct kstatfs *buf)
+{
+	return statfs_by_dentry(dentry, buf);
+}
+
+int calculate_f_flags_wrapper(struct vfsmount *mnt)
+{
+	return calculate_f_flags(mnt);
+}
+
 int vfs_statfs(const struct path *path, struct kstatfs *buf)
 {
 	int error;
