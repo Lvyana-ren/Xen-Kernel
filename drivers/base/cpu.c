@@ -362,7 +362,7 @@ static ssize_t print_cpus_isolated(struct device *dev,
 {
 	int n = 0, len = PAGE_SIZE-2;
 
-	n = scnprintf(buf, len, "%*pbl\n", cpumask_pr_args(cpu_isolated_map));
+	n = scnprintf(buf, len, "%*pbl\n", cpumask_pr_args(cpu_isolated_mask));
 
 	return n;
 }
