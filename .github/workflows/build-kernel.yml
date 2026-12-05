@@ -186,6 +186,14 @@ jobs:
 
           # Android 16 BPF compatibility: process-scoped uname + no-op helper fallback.
           scripts/config --file out/.config --enable ANDROID_16_BPF
+          scripts/config --file out/.config \
+            --enable KPROBES \
+            --enable KPROBE_EVENTS \
+            --enable BPF_EVENTS \
+            --enable DEBUG_INFO_DWARF4
+
+          # BTF and BPF_PRELOAD are intentionally deferred: this branch lacks
+          # tools/bpf/resolve_btfids and tools/bpf/bpftool, which their build paths require.
 
           scripts/config --file out/.config \
             --set-str LOCALVERSION "-Xen+5~Beta" \
@@ -231,6 +239,16 @@ jobs:
             exit 1
           fi
           echo "Android 16 BPF fake-uname compatibility is enabled."
+
+          echo "===== Kprobes / BPF tracing configuration audit ====="
+          for item in CONFIG_KPROBES=y CONFIG_KPROBE_EVENTS=y CONFIG_BPF_EVENTS=y CONFIG_DEBUG_INFO_DWARF4=y; do
+            if ! grep -Fqx "${item}" out/.config; then
+              echo "::error::Required BPF tracing config missing: ${item}"
+              exit 1
+            fi
+          done
+          grep -E '^(CONFIG_(KPROBES|KPROBE_EVENTS|BPF_EVENTS|DEBUG_INFO|DEBUG_INFO_DWARF4|DEBUG_INFO_BTF|BPF_PRELOAD))=' out/.config || true
+          echo "Kprobes and BPF tracing events are enabled; BTF/preload remain deferred pending host tools."
 
           echo "===== Effective LTO / optimization / governor configuration ====="
           grep -E '^(CONFIG_(LTO|LTO_CLANG|THINLTO|LTO_NONE|CC_OPTIMIZE_FOR_PERFORMANCE|CC_OPTIMIZE_FOR_SIZE|CPU_FREQ|CPU_FREQ_GOV_SCHEDUTIL|CPU_FREQ_DEFAULT_GOV))=|^# CONFIG_(LTO|LTO_CLANG|THINLTO|LTO_NONE|CC_OPTIMIZE_FOR_PERFORMANCE|CC_OPTIMIZE_FOR_SIZE|CPU_FREQ_GOV_SCHEDUTIL) is not set' out/.config || true
