@@ -255,6 +255,7 @@ jobs:
             --disable KSU_SYSCALL_TABLE_HOOK \
             --enable KSU_SUSFS \
             --enable KSU_SUSFS_SUS_PATH \
+            --enable KSU_SUSFS_SUS_PATH_UID_FILTER \
             --enable KSU_SUSFS_SUS_MOUNT \
             --enable KSU_SUSFS_SUS_KSTAT \
             --enable KSU_SUSFS_SPOOF_UNAME \
@@ -263,6 +264,7 @@ jobs:
             --enable KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG \
             --enable KSU_SUSFS_OPEN_REDIRECT \
             --enable KSU_SUSFS_SUS_MAP \
+            --enable KSU_SUSFS_PRIORITY_UID_FILTER \
             --disable KSU_SUSFS_SUS_MEMFD \
             --enable LTO \
             --enable LTO_CLANG \
