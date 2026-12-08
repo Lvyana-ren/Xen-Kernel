@@ -38,10 +38,6 @@ Planned development includes KernelSU Next integration, stability testing, and g
 
 👤 **Developer Telegram:** https://t.me/@Lvyana_ren
 
-### Disclaimer
-
-Xen-Kernel is an experimental project. Builds may contain bugs, instability, or other unexpected issues. Always keep a backup of your current boot image and a recovery plan before flashing. Use experimental builds at your own risk.
-
 ### Credits
 
 * **Anymore Kernel Project** — upstream kernel source and project foundation.
