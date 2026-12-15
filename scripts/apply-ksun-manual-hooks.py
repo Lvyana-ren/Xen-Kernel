@@ -360,14 +360,14 @@ def patch_stat():
     # Match only the native syscall definition: this file also has a
     # COMPAT_SYSCALL_DEFINE2(newfstat), which made the generic marker ambiguous.
     stat_hook_decl = (
-        "#if defined(CONFIG_KSU)\\n"
+        "#if defined(CONFIG_KSU)\n"
         "extern void ksu_handle_newfstat_ret(unsigned int *fd, "
-        "struct stat __user **statbuf_ptr);\\n"
-        "#if defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_COMPAT_STAT64)\\n"
+        "struct stat __user **statbuf_ptr);\n"
+        "#if defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_COMPAT_STAT64)\n"
         "extern void ksu_handle_fstat64_ret(unsigned long *fd, "
-        "struct stat64 __user **statbuf_ptr);\\n"
-        "#endif\\n"
-        "#endif\\n"
+        "struct stat64 __user **statbuf_ptr);\n"
+        "#endif\n"
+        "#endif\n"
     )
 
     native_fstat_marker = (
@@ -386,12 +386,12 @@ def patch_stat():
         )
         text = patch_function(
             text, native_fstat_marker,
-            "\\treturn error;",
-            "#if defined(CONFIG_KSU)\\n"
-            "\\tif (!error)\\n"
-            "\\t\\tksu_handle_newfstat_ret(&fd, &statbuf);\\n"
-            "#endif\\n"
-            "\\treturn error;",
+            "\treturn error;",
+            "#if defined(CONFIG_KSU)\n"
+            "\tif (!error)\n"
+            "\t\tksu_handle_newfstat_ret(&fd, &statbuf);\n"
+            "#endif\n"
+            "\treturn error;",
             "native newfstat return hook",
         )
 
@@ -402,12 +402,12 @@ def patch_stat():
         if fstat64_marker in text:
             text = patch_function(
                 text, fstat64_marker,
-                "\\treturn error;",
-                "#if defined(CONFIG_KSU)\\n"
-                "\\tif (!error)\\n"
-                "\\t\\tksu_handle_fstat64_ret(&fd, &statbuf);\\n"
-                "#endif\\n"
-                "\\treturn error;",
+                "\treturn error;",
+                "#if defined(CONFIG_KSU)\n"
+                "\tif (!error)\n"
+                "\t\tksu_handle_fstat64_ret(&fd, &statbuf);\n"
+                "#endif\n"
+                "\treturn error;",
                 "fstat64 return hook",
             )
 
