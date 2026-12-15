@@ -361,14 +361,14 @@ def patch_stat():
     # native newfstat and legacy fstat64 ABI paths. Keep these in stat.c rather
     # than reusing newfstatat: fstat receives an fd and a userspace stat buffer.
     stat_hook_decl = (
-        "#if defined(CONFIG_KSU)\\n"
+        "#if defined(CONFIG_KSU)\n"
         "extern void ksu_handle_newfstat_ret(unsigned int *fd, "
-        "struct stat __user **statbuf_ptr);\\n"
-        "#if defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_COMPAT_STAT64)\\n"
+        "struct stat __user **statbuf_ptr);\n"
+        "#if defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_COMPAT_STAT64)\n"
         "extern void ksu_handle_fstat64_ret(unsigned long *fd, "
-        "struct stat64 __user **statbuf_ptr);\\n"
-        "#endif\\n"
-        "#endif\\n"
+        "struct stat64 __user **statbuf_ptr);\n"
+        "#endif\n"
+        "#endif\n"
     )
 
     stat_text = text
@@ -383,12 +383,12 @@ def patch_stat():
         stat_text = patch_function(
             stat_text,
             "SYSCALL_DEFINE2(newfstat,",
-            "\\treturn error;",
-            "#if defined(CONFIG_KSU)\\n"
-            "\\tif (!error)\\n"
-            "\\t\\tksu_handle_newfstat_ret(&fd, &statbuf);\\n"
-            "#endif\\n"
-            "\\treturn error;",
+            "\treturn error;",
+            "#if defined(CONFIG_KSU)\n"
+            "\tif (!error)\n"
+            "\t\tksu_handle_newfstat_ret(&fd, &statbuf);\n"
+            "#endif\n"
+            "\treturn error;",
             "native newfstat return hook",
         )
 
@@ -396,12 +396,12 @@ def patch_stat():
             stat_text = patch_function(
                 stat_text,
                 "SYSCALL_DEFINE2(fstat64,",
-                "\\treturn error;",
-                "#if defined(CONFIG_KSU) && (defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_COMPAT_STAT64))\\n"
-                "\\tif (!error)\\n"
-                "\\t\\tksu_handle_fstat64_ret(&fd, &statbuf);\\n"
-                "#endif\\n"
-                "\\treturn error;",
+                "\treturn error;",
+                "#if defined(CONFIG_KSU) && (defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_COMPAT_STAT64))\n"
+                "\tif (!error)\n"
+                "\t\tksu_handle_fstat64_ret(&fd, &statbuf);\n"
+                "#endif\n"
+                "\treturn error;",
                 "fstat64 return hook",
             )
 
