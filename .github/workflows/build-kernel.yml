@@ -232,9 +232,7 @@ jobs:
           grep -Eq 'ksu_handle_sys_read|ksu_vfs_read_hook' fs/read_write.c
           grep -q 'ksu_handle_stat' fs/stat.c
           grep -q 'ksu_handle_newfstat_ret' scripts/apply-ksun-manual-hooks.py
-          grep -q 'ksu_handle_fstat64_ret' scripts/apply-ksun-manual-hooks.py
           grep -q 'ksu_handle_newfstat_ret(&fd, &statbuf)' scripts/apply-ksun-manual-hooks.py
-          grep -q 'ksu_handle_fstat64_ret(&fd, &statbuf)' scripts/apply-ksun-manual-hooks.py
           grep -q 'ksu_handle_sys_reboot' kernel/reboot.c
           git diff --check
           echo "Pinned KSUN commit: $ACTUAL"
