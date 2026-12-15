@@ -395,22 +395,6 @@ def patch_stat():
             "native newfstat return hook",
         )
 
-        fstat64_marker = (
-            "SYSCALL_DEFINE2(fstat64, unsigned long, fd, "
-            "struct stat64 __user *, statbuf)"
-        )
-        if fstat64_marker in text:
-            text = patch_function(
-                text, fstat64_marker,
-                "\treturn error;",
-                "#if defined(CONFIG_KSU)\n"
-                "\tif (!error)\n"
-                "\t\tksu_handle_fstat64_ret(&fd, &statbuf);\n"
-                "#endif\n"
-                "\treturn error;",
-                "fstat64 return hook",
-            )
-
     write_source(p, text)
 
 
