@@ -356,20 +356,9 @@ def patch_stat():
         "stat hook call",
     )
 
-    # Android 17 init may stat an already-open init.rc descriptor.
-    # Match only the native syscall definition: this file also has a
-    # COMPAT_SYSCALL_DEFINE2(newfstat), which made the generic marker ambiguous.
-    stat_hook_decl = (
-        "#if defined(CONFIG_KSU)\n"
-        "extern void ksu_handle_newfstat_ret(unsigned int *fd, "
-        "struct stat __user **statbuf_ptr);\n"
-        "#if defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_COMPAT_STAT64)\n"
-        "extern void ksu_handle_fstat64_ret(unsigned long *fd, "
-        "struct stat64 __user **statbuf_ptr);\n"
-        "#endif\n"
-        "#endif\n"
-    )
-
+    # Android 17 init stats init.rc using an already-open descriptor.
+    # The native and compat newfstat syscall definitions share the same
+    # syscall name in this kernel. Anchor the hook to the exact native ABI.
     native_fstat_marker = (
         "SYSCALL_DEFINE2(newfstat, unsigned int, fd, "
         "struct stat __user *, statbuf)"
@@ -377,21 +366,28 @@ def patch_stat():
     if "ksu_handle_newfstat_ret" not in text:
         if text.count(native_fstat_marker) != 1:
             raise RuntimeError(
-                "native newfstat: expected one exact native syscall marker, "
+                "native newfstat: expected exactly one native ABI definition, "
                 f"found {text.count(native_fstat_marker)}"
             )
+
+        declaration = (
+            "#if defined(CONFIG_KSU)\\n"
+            "extern void ksu_handle_newfstat_ret(unsigned int *fd, "
+            "struct stat __user **statbuf_ptr);\\n"
+            "#endif\\n"
+        )
         text = insert_before(
-            text, native_fstat_marker, stat_hook_decl,
-            "fstat return hook declarations",
+            text, native_fstat_marker, declaration,
+            "native fstat return hook declaration",
         )
         text = patch_function(
             text, native_fstat_marker,
-            "\treturn error;",
-            "#if defined(CONFIG_KSU)\n"
-            "\tif (!error)\n"
-            "\t\tksu_handle_newfstat_ret(&fd, &statbuf);\n"
-            "#endif\n"
-            "\treturn error;",
+            "\\treturn error;",
+            "#if defined(CONFIG_KSU)\\n"
+            "\\tif (!error)\\n"
+            "\\t\\tksu_handle_newfstat_ret(&fd, &statbuf);\\n"
+            "#endif\\n"
+            "\\treturn error;",
             "native newfstat return hook",
         )
 
