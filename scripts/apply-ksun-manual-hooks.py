@@ -356,6 +356,56 @@ def patch_stat():
         "stat hook call",
     )
 
+    # Android 17 init reads init.rc through read_iter, then stats it by fd.
+    # The pinned KSUN runtime exports separate post-syscall handlers for the
+    # native newfstat and legacy fstat64 ABI paths. Keep these in stat.c rather
+    # than reusing newfstatat: fstat receives an fd and a userspace stat buffer.
+    stat_hook_decl = (
+        "#if defined(CONFIG_KSU)\\n"
+        "extern void ksu_handle_newfstat_ret(unsigned int *fd, "
+        "struct stat __user **statbuf_ptr);\\n"
+        "#if defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_COMPAT_STAT64)\\n"
+        "extern void ksu_handle_fstat64_ret(unsigned long *fd, "
+        "struct stat64 __user **statbuf_ptr);\\n"
+        "#endif\\n"
+        "#endif\\n"
+    )
+
+    stat_text = text
+    if "ksu_handle_newfstat_ret" not in stat_text:
+        stat_text = insert_before(
+            stat_text,
+            "SYSCALL_DEFINE2(newfstat,",
+            stat_hook_decl,
+            "fstat return hook declarations",
+        )
+
+        stat_text = patch_function(
+            stat_text,
+            "SYSCALL_DEFINE2(newfstat,",
+            "\\treturn error;",
+            "#if defined(CONFIG_KSU)\\n"
+            "\\tif (!error)\\n"
+            "\\t\\tksu_handle_newfstat_ret(&fd, &statbuf);\\n"
+            "#endif\\n"
+            "\\treturn error;",
+            "native newfstat return hook",
+        )
+
+        if "#if defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_COMPAT_STAT64)" in stat_text:
+            stat_text = patch_function(
+                stat_text,
+                "SYSCALL_DEFINE2(fstat64,",
+                "\\treturn error;",
+                "#if defined(CONFIG_KSU) && (defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_COMPAT_STAT64))\\n"
+                "\\tif (!error)\\n"
+                "\\t\\tksu_handle_fstat64_ret(&fd, &statbuf);\\n"
+                "#endif\\n"
+                "\\treturn error;",
+                "fstat64 return hook",
+            )
+
+    text = stat_text
     write_source(p, text)
 
 
