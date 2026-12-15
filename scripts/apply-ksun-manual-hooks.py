@@ -371,10 +371,10 @@ def patch_stat():
             )
 
         declaration = (
-            "#if defined(CONFIG_KSU)\\n"
+            "#if defined(CONFIG_KSU)\n"
             "extern void ksu_handle_newfstat_ret(unsigned int *fd, "
-            "struct stat __user **statbuf_ptr);\\n"
-            "#endif\\n"
+            "struct stat __user **statbuf_ptr);\n"
+            "#endif\n"
         )
         text = insert_before(
             text, native_fstat_marker, declaration,
@@ -382,12 +382,12 @@ def patch_stat():
         )
         text = patch_function(
             text, native_fstat_marker,
-            "\\treturn error;",
-            "#if defined(CONFIG_KSU)\\n"
-            "\\tif (!error)\\n"
-            "\\t\\tksu_handle_newfstat_ret(&fd, &statbuf);\\n"
-            "#endif\\n"
-            "\\treturn error;",
+            "\treturn error;",
+            "#if defined(CONFIG_KSU)\n"
+            "\tif (!error)\n"
+            "\t\tksu_handle_newfstat_ret(&fd, &statbuf);\n"
+            "#endif\n"
+            "\treturn error;",
             "native newfstat return hook",
         )
 
